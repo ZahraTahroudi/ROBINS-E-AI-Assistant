@@ -1,4 +1,4 @@
-# ROBINS-E AI Assistant (v47)
+# ROBINS-E AI Assistant
 
 A browser-based tool that helps reviewers complete **ROBINS-E** (Risk Of Bias In Non-randomized Studies – of Exposures, launch version March 2024) assessments. It uses a large language model to produce a **draft** assessment from a study's full-text PDF.
 
