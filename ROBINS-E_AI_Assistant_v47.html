@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ROBINS-E AI Assistant — Distiller Edition v47</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#0c0e14;--surface:#13161f;--surface2:#191d2a;--surface3:#1f2436;
+    --border:#252c3f;--border2:#2e3650;
+    --accent:#5b8dee;--accent2:#8b67f8;--accent3:#38bdf8;
+    --green:#2dd4a0;--amber:#f5a623;--red:#f06b6b;--red2:#ff4444;
+    --text:#dde2f0;--muted:#6b738f;--muted2:#8a94b0;
+    --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;--serif:'Lora',serif;
+  }
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;font-size:13px;line-height:1.6;}
+  .header{background:linear-gradient(160deg,#0e1120 0%,#151b2e 60%,#0c0e14 100%);border-bottom:1px solid var(--border);padding:20px 34px 14px;position:relative;overflow:hidden;}
+  .header::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);}
+  .header-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);opacity:.85;margin-bottom:5px;}
+  .header h1{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--text);}
+  .header h1 em{color:var(--accent);font-style:italic;font-weight:400;}
+  .header-desc{font-size:11px;color:var(--muted2);margin-top:3px;font-weight:300;max-width:760px;}
+  .api-badge{display:inline-flex;align-items:center;gap:6px;margin-top:8px;background:rgba(91,141,238,.07);border:1px solid rgba(91,141,238,.18);border-radius:5px;padding:5px 10px;font-size:10px;color:var(--muted2);}
+  .api-badge strong{color:var(--accent);font-weight:500;}
+  .layout{display:grid;grid-template-columns:265px 1fr;min-height:calc(100vh - 96px);}
+  .sidebar{border-right:1px solid var(--border);padding:16px 14px;background:var(--surface);position:sticky;top:0;height:calc(100vh - 96px);overflow-y:auto;}
+  .field-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;display:block;}
+  .field-hint{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.4;}
+  .api-field{margin-bottom:13px;}
+  .api-field input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--mono);font-size:10px;padding:7px 9px;outline:none;transition:border-color .2s;letter-spacing:1px;}
+  .api-field input:focus{border-color:var(--accent);}
+  .upload-zone{border:2px dashed var(--border2);border-radius:8px;background:var(--surface2);position:relative;cursor:pointer;transition:all .2s;padding:15px 12px;text-align:center;}
+  .upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:rgba(91,141,238,.05);}
+  .upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+  .upload-icon{font-size:20px;margin-bottom:4px;}
+  .upload-text{font-size:11px;color:var(--muted2);line-height:1.4;}
+  .upload-text strong{color:var(--accent);}
+  .file-chip{display:flex;align-items:center;gap:6px;background:rgba(91,141,238,.1);border:1px solid rgba(91,141,238,.25);border-radius:5px;padding:5px 8px;font-size:10px;color:var(--accent);font-family:var(--mono);margin-bottom:4px;word-break:break-all;}
+  .file-chip-x{margin-left:auto;cursor:pointer;color:var(--muted);font-size:12px;flex-shrink:0;}
+  .file-chip-x:hover{color:var(--red);}
+  .ctx-section{margin-top:12px;}
+  .ctx-divider{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .ctx-field{margin-bottom:9px;}
+  .ctx-field input,.ctx-field textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;color:var(--text);font-family:var(--sans);font-size:11px;padding:7px 9px;outline:none;resize:none;transition:border-color .2s;line-height:1.5;}
+  .ctx-field input:focus,.ctx-field textarea:focus{border-color:var(--accent);}
+  .ctx-field textarea{min-height:50px;}
+  .run-btn{width:100%;margin-top:12px;padding:11px;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);border:none;border-radius:7px;color:white;font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+  .run-btn:hover:not(:disabled){opacity:.9;transform:translateY(-1px);}
+  .run-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .progress-wrap{margin-top:8px;display:none;}
+  .progress-wrap.active{display:block;}
+  .progress-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .5s ease;width:0%;}
+  .progress-text{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:4px;}
+  .error-box{background:rgba(240,107,107,.08);border:1px solid rgba(240,107,107,.3);border-radius:7px;padding:10px;font-size:11px;color:var(--red);margin-top:8px;display:none;}
+  .error-box.visible{display:block;}
+  .side-nav{margin-top:13px;display:none;}
+  .side-nav.visible{display:block;}
+  .side-nav-title{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--border);}
+  .nav-item{display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:4px;cursor:pointer;transition:background .15s;margin-bottom:1px;text-decoration:none;}
+  .nav-item:hover{background:var(--surface3);}
+  .nav-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .nav-dot.prelim{background:var(--accent3);}
+  .nav-dot.low{background:var(--green);}
+  .nav-dot.some{background:var(--amber);}
+  .nav-dot.high{background:var(--red);}
+  .nav-dot.vhigh{background:var(--red2);}
+  .nav-dot.pending{background:var(--border2);}
+  .nav-label{font-size:10px;color:var(--muted2);flex:1;line-height:1.3;}
+  .nav-badge{font-family:var(--mono);font-size:7px;padding:1px 5px;border-radius:8px;flex-shrink:0;}
+  .content{padding:20px 24px;overflow-y:auto;}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;color:var(--muted);text-align:center;}
+  .empty-icon{font-size:40px;margin-bottom:12px;opacity:.35;}
+  .empty-title{font-family:var(--serif);font-size:17px;color:var(--muted2);margin-bottom:4px;}
+  .empty-desc{font-size:11px;max-width:300px;line-height:1.7;}
+
+  /* BLOCK CARDS */
+  .block-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;margin-bottom:9px;overflow:hidden;scroll-margin-top:16px;}
+  .block-header{padding:10px 13px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:background .15s;}
+  .block-header:hover{background:var(--surface2);}
+  .block-tag{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:3px;flex-shrink:0;letter-spacing:.5px;font-weight:500;}
+  .block-tag.sec{background:rgba(56,189,248,.12);color:var(--accent3);border:1px solid rgba(56,189,248,.2);}
+  .block-tag.dom{background:rgba(139,103,248,.12);color:var(--accent2);border:1px solid rgba(139,103,248,.2);}
+  .block-tag.overall{background:rgba(45,212,160,.1);color:var(--green);border:1px solid rgba(45,212,160,.2);}
+  .block-name{font-size:12px;font-weight:500;flex:1;}
+  .block-badge{font-family:var(--mono);font-size:8px;padding:2px 7px;border-radius:12px;font-weight:500;letter-spacing:.4px;flex-shrink:0;white-space:nowrap;}
+  .block-badge.low{background:rgba(45,212,160,.12);color:var(--green);}
+  .block-badge.some{background:rgba(245,166,35,.12);color:var(--amber);}
+  .block-badge.high{background:rgba(240,107,107,.12);color:var(--red);}
+  .block-badge.vhigh{background:rgba(255,68,68,.18);color:var(--red2);}
+  .block-badge.prelim{background:rgba(56,189,248,.1);color:var(--accent3);}
+  .block-chev{color:var(--muted);font-size:9px;transition:transform .2s;flex-shrink:0;}
+  .block-card.open .block-chev{transform:rotate(90deg);}
+  .block-body{max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1),padding .3s;padding:0 13px;}
+  .block-card.open .block-body{max-height:4000px;padding:0 13px 13px;}
+
+  /* DISTILLER TABLE */
+  .dt{width:100%;border-collapse:collapse;margin-top:7px;}
+  .dt th{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 7px;border-bottom:1px solid var(--border);background:var(--surface2);}
+  .dt th:nth-child(2){width:200px;}
+  .dt th:nth-child(3){width:190px;}
+  .dt td{padding:9px 7px;border-bottom:1px solid rgba(37,44,63,.6);vertical-align:top;}
+  .dt tr:last-child td{border-bottom:none;}
+  .dt tr:hover td{background:rgba(31,36,54,.35);}
+  .q-text{font-size:12px;color:var(--text);line-height:1.5;}
+  .q-num{font-family:var(--mono);font-size:9px;color:var(--accent2);margin-right:4px;}
+  .q-sub{font-size:10px;color:var(--muted);margin-top:2px;font-style:italic;}
+  .q-trigger{font-size:9px;color:var(--accent3);font-family:var(--mono);display:block;margin-bottom:4px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.12);border-radius:3px;padding:2px 6px;display:inline-block;}
+
+  /* RESPONSE PILLS */
+  .rp{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;padding:2px 9px;border-radius:12px;font-weight:500;white-space:nowrap;}
+  .rY{background:rgba(45,212,160,.12);color:var(--green);}
+  .rPY{background:rgba(91,141,238,.12);color:var(--accent);}
+  .rPN{background:rgba(245,166,35,.12);color:var(--amber);}
+  .rN{background:rgba(240,107,107,.12);color:var(--red);}
+  .rWN{background:rgba(245,166,35,.1);color:var(--amber);}
+  .rSN{background:rgba(240,107,107,.15);color:var(--red);}
+  .rWY{background:rgba(91,141,238,.1);color:var(--accent);}
+  .rSY{background:rgba(45,212,160,.15);color:var(--green);}
+  .rNI{background:rgba(107,115,143,.1);color:var(--muted);}
+  .rDir{background:rgba(56,189,248,.1);color:var(--accent3);border:1px solid rgba(56,189,248,.18);}
+  .rThrY{background:rgba(240,107,107,.12);color:var(--red);}
+  .rThrN{background:rgba(45,212,160,.12);color:var(--green);}
+  .rThrC{background:rgba(245,166,35,.12);color:var(--amber);}
+  .rtxt{font-size:11px;color:var(--text);background:var(--surface2);border-radius:4px;padding:4px 7px;line-height:1.45;display:block;margin-top:2px;}
+  .cmt{font-size:11px;color:var(--muted2);font-style:italic;line-height:1.45;}
+
+  /* CONFOUNDER TABLE */
+  .ctbl{width:100%;border-collapse:collapse;font-size:10px;margin-top:6px;}
+  .ctbl th{font-family:var(--mono);font-size:7.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 5px;border-bottom:1px solid var(--border);background:var(--surface2);}
+  .ctbl td{padding:6px 5px;border-bottom:1px solid rgba(37,44,63,.5);vertical-align:top;color:var(--muted2);line-height:1.35;}
+  .ctbl tr:last-child td{border-bottom:none;}
+  .cfY{color:var(--green);}
+  .cfN{color:var(--red);}
+  .cfP{color:var(--amber);}
+  .cfNA{color:var(--muted);}
+
+  /* SECTION DIVIDERS */
+  .sub-h{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin:11px 0 5px;padding-top:9px;border-top:1px dashed rgba(139,103,248,.25);}
+  .sub-h:first-child{margin-top:3px;border-top:none;padding-top:0;}
+  .sub-h.blueish{color:var(--accent3);border-top-color:rgba(56,189,248,.2);}
+
+  /* VERDICT */
+  .verdict{border-radius:8px;padding:11px 14px;margin:10px 0;display:flex;align-items:flex-start;gap:10px;border:1px solid;}
+  .verdict.low{background:rgba(45,212,160,.06);border-color:rgba(45,212,160,.25);}
+  .verdict.some{background:rgba(245,166,35,.06);border-color:rgba(245,166,35,.25);}
+  .verdict.high{background:rgba(240,107,107,.06);border-color:rgba(240,107,107,.25);}
+  .verdict.vhigh{background:rgba(255,68,68,.08);border-color:rgba(255,68,68,.3);}
+  .verdict-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+  .verdict-body{flex:1;}
+  .verdict-heading{font-family:var(--serif);font-size:14px;font-weight:600;margin-bottom:2px;}
+  .verdict.low .verdict-heading{color:var(--green);}
+  .verdict.some .verdict-heading{color:var(--amber);}
+  .verdict.high .verdict-heading{color:var(--red);}
+  .verdict.vhigh .verdict-heading{color:var(--red2);}
+  .verdict-summary{font-size:11px;color:var(--muted2);line-height:1.6;}
+
+  /* COPY */
+  .copy-row{display:flex;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);}
+  .copy-btn{background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--muted);font-family:var(--mono);font-size:8px;padding:4px 8px;cursor:pointer;letter-spacing:.8px;transition:all .2s;}
+  .copy-btn:hover{color:var(--text);border-color:var(--accent);}
+  .copy-btn.ok{color:var(--green);border-color:var(--green);}
+  .export-bar{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 13px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .export-label{font-size:11px;color:var(--muted2);}
+  .export-label strong{color:var(--text);font-weight:500;}
+  .export-btns{display:flex;gap:6px;}
+  .exp-btn{background:var(--surface2);border:1px solid var(--border2);border-radius:5px;color:var(--muted2);font-family:var(--sans);font-size:10px;font-weight:500;padding:5px 10px;cursor:pointer;transition:all .2s;}
+  .exp-btn:hover{background:var(--accent);border-color:var(--accent);color:white;}
+  .exp-btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:white;}
+  .exp-btn.primary:hover{opacity:.88;}
+  .auto-tag{font-family:var(--mono);font-size:8px;color:var(--red);background:rgba(240,107,107,.07);border:1px solid rgba(240,107,107,.15);border-radius:3px;padding:2px 6px;display:inline-block;}
+  .assessor-tag{font-family:var(--mono);font-size:8px;color:var(--green);background:rgba(45,212,160,.07);border:1px solid rgba(45,212,160,.15);border-radius:3px;padding:2px 6px;display:inline-block;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">ROBINS-E · Distiller Edition · v46 · Full Conditional Logic</div>
+  <h1>ROBINS-E <em>Assessment Assistant</em></h1>
+  <div class="header-desc">Phthalate/bisphenol exposure → semen parameters, sperm DNA methylation, sperm RNA, or sperm DNA fragmentation. Correctly identifies exposure in mediation papers. Searches supplementary tables for phthalate→outcome results. All [AUTOMATIC] fields skipped.</div>
+  <div class="api-badge"><span>🔑</span><span>Requires your <strong>Anthropic API key</strong> — used only in your browser, never stored</span></div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="api-field">
+      <label class="field-label">Anthropic API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-ant-api03-…"/>
+    </div>
+    <label class="field-label">Study PDF</label>
+    <div id="fileChipWrap"></div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="pdfInput" accept=".pdf,application/pdf"/>
+      <div class="upload-icon">📄</div>
+      <div class="upload-text"><strong>Click to upload PDF</strong><br/>or drag and drop</div>
+    </div>
+    <div class="field-hint">Full-text PDF gives best results.</div>
+    <div class="ctx-section">
+      <div class="ctx-divider">Review Context <span style="color:var(--border2)">(optional)</span></div>
+      <div class="ctx-field">
+        <label class="field-label">Exposure of interest</label>
+        <input type="text" id="ctxExposure" placeholder="e.g. BPA in seminal plasma"/>
+      </div>
+      <div class="ctx-field">
+        <label class="field-label">Outcome of interest</label>
+        <input type="text" id="ctxOutcome" placeholder="e.g. semen quality, sperm concentration"/>
+      </div>
+      <div class="ctx-field">
+        <label class="field-label">Pre-specified confounders</label>
+        <textarea id="ctxConfounders" placeholder="Leave blank — uses your guide's pre-specified list (Age, BMI, Smoking, SES, Occupation + secondaries)"></textarea>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="run()">
+      <span>🔬</span><span>Run Assessment</span>
+    </button>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">Starting…</div>
+    </div>
+    <div class="error-box" id="errorBox"></div>
+    <div class="side-nav" id="sideNav">
+      <div class="side-nav-title">Navigate</div>
+      <div id="navItems"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🔬</div>
+      <div class="empty-title">Ready to assess</div>
+      <div class="empty-desc">Upload a study PDF, add optional context, and click Run Assessment.</div>
+    </div>
+    <div id="resultsWrap" style="display:none">
+      <div id="blocksContainer"></div>
+      <div class="export-bar">
+        <div class="export-label"><strong>Export for Distiller</strong> — all fields in form order</div>
+        <div class="export-btns">
+          <button class="exp-btn" onclick="copyAll()">⎘ Copy all</button>
+          <button class="exp-btn primary" onclick="dlTxt()">↓ Download .txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let pdfB64=null, aData=null;
+
+document.getElementById('pdfInput').addEventListener('change',e=>loadF(e.target.files[0]));
+const uz=document.getElementById('uploadZone');
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over');});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');loadF(e.dataTransfer.files[0]);});
+function loadF(f){
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{pdfB64=r.result.split(',')[1];document.getElementById('fileChipWrap').innerHTML=`<div class="file-chip"><span>📎</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span><span class="file-chip-x" onclick="clearF()">✕</span></div>`;uz.style.display='none';};
+  r.readAsDataURL(f);
+}
+function clearF(){pdfB64=null;document.getElementById('fileChipWrap').innerHTML='';document.getElementById('pdfInput').value='';uz.style.display='block';}
+function setP(pct,txt){document.getElementById('progressWrap').classList.add('active');document.getElementById('progressFill').style.width=pct+'%';document.getElementById('progressText').textContent=txt;}
+function hideP(){document.getElementById('progressWrap').classList.remove('active');}
+function showErr(m){const el=document.getElementById('errorBox');el.textContent='⚠ '+m;el.classList.add('visible');}
+function hideErr(){document.getElementById('errorBox').classList.remove('visible');}
+
+// ── TRIGGER HELPERS ──
+const isYPY=v=>v&&(v.startsWith('Yes')||v.startsWith('Probably Yes')||v==='Y'||v==='PY');
+const isNPN=v=>v&&(v.startsWith('No')||v.startsWith('Probably No')||v==='N'||v==='PN');
+const isSYWY=v=>v&&(v.startsWith('Strong Yes')||v.startsWith('Weak Yes'));
+const isYPYWN=v=>v&&(v.startsWith('Yes')||v.startsWith('Probably Yes')||v.startsWith('Weak No')||v==='WN');
+const isNPNNI=v=>!v||v==='NI'||v.startsWith('No')||v.startsWith('Probably No');
+
+async function run(){
+  const key=document.getElementById('apiKey').value.trim();
+  const exp=document.getElementById('ctxExposure').value.trim();
+  const out=document.getElementById('ctxOutcome').value.trim();
+  const conf=document.getElementById('ctxConfounders').value.trim();
+  if(!key){showErr('Please enter your Anthropic API key.');return;}
+  if(!pdfB64){showErr('Please upload a study PDF.');return;}
+  hideErr();
+  document.getElementById('resultsWrap').style.display='none';
+  document.getElementById('emptyState').style.display='flex';
+  document.getElementById('runBtn').disabled=true;
+  document.getElementById('sideNav').classList.remove('visible');
+  setP(8,'Reading PDF…');
+
+  const ctx=[
+    exp?`Exposure: ${exp}`:null,
+    out?`Outcome: ${out}`:null,
+    conf?`Reviewer confounders: ${conf}`:null
+  ].filter(Boolean).join('\n');
+
+  const sys=`You are an expert ROBINS-E assessor completing the Distiller SR form "r42 ROBINS-E Parent Form" for a study on bisphenol/phthalate exposure and male reproductive outcomes.
+
+SCOPE OF THIS REVIEW — THE EXPOSURE AND OUTCOMES BEING ASSESSED:
+- EXPOSURE (always): Phthalate metabolites or bisphenol compounds (BPA, BPS, BPF, etc.) measured in a biological sample (urine, blood/serum/plasma, seminal plasma). This is ALWAYS the exposure. No exceptions.
+- OUTCOMES (any of the following): Semen parameters (sperm concentration, motility, morphology, volume, total count), sperm DNA methylation, sperm RNA, sperm DNA fragmentation or DNA damage.
+- This tool ONLY assesses associations between the above exposure and the above outcomes. All other associations in the paper (e.g. phthalate→hormones, phthalate→5mdC/5hmdC, 5mdC→semen quality) are OUT OF SCOPE and must be IGNORED.
+
+CRITICAL — READ EACH QUESTION TEXT CAREFULLY BEFORE ANSWERING. Do not answer based on question numbers alone — answer based on what each question actually asks.
+
+EXACT QUESTION TEXTS (memorise these):
+- A1: Specify the numerical result being assessed. You MUST identify the actual statistical association between the PHTHALATE/BISPHENOL EXPOSURE and the IN-SCOPE OUTCOME (semen parameters, sperm DNA methylation, sperm RNA, or sperm DNA fragmentation). This is the correlation coefficient, regression beta, OR, RR, or p-value that directly links phthalate/bisphenol level to an in-scope outcome.
+
+  *** EXPOSURE IDENTITY RULE — READ THIS FIRST, BEFORE ANYTHING ELSE ***
+  The exposure is ALWAYS phthalate metabolites or bisphenol compounds. It is NEVER a biological intermediary such as 5mdC, 5hmdC, DNA methylation markers, hormones, oxidative stress markers, or any other biological product — even if those intermediaries are measured in urine or blood. If a paper measures BOTH phthalates/bisphenols AND a biological marker (e.g. 5mdC), you MUST assess the phthalate/bisphenol→outcome association, NOT the biological marker→outcome association. The biological marker is either a mediator or a secondary outcome — it is never the exposure for this ROBINS-E assessment.
+
+  *** MEDIATION / PATHWAY PAPERS — CRITICAL RULE ***
+  Some papers study a biological pathway: phthalate/bisphenol → biological intermediary (e.g. DNA methylation marker, hormone, oxidative stress marker) → in-scope outcome. These papers often present multiple associations: (a) phthalate/bisphenol → in-scope outcome — sometimes only in supplementary tables; (b) phthalate/bisphenol → intermediary — out of scope; (c) intermediary → in-scope outcome — out of scope. You MUST assess ONLY association (a) and IGNORE (b) and (c) entirely. The fact that intermediary→outcome results appear more prominently in the main text does NOT change what the exposure is. The exposure is always the environmental chemical. Always locate and report the phthalate/bisphenol→outcome result, wherever it appears in the paper.
+
+  *** SUPPLEMENTARY INFORMATION (SI) — CRITICAL RULE ***
+  Many papers report the phthalate/bisphenol→semen quality association in a Supplementary Table or Supplementary Figure rather than in the main body. You MUST search for SI tables and figures. Common SI table names: "Table S7", "Supplementary Table 3", "eTable 2", "Table S3: Adjusted regression coefficients for semen parameters", etc. If the paper's main text or results section refers to supplementary results for the phthalate→semen quality association (e.g. "see Table S7" or "results are shown in Supplementary Table 3"), treat that SI table/figure exactly as you would a main paper table — cite it by name and report the values. SI results are just as valid as main-paper results.
+
+  STEP 1 — IDENTIFY THE CORRECT ASSOCIATION FIRST: Before searching for tables, confirm: what is the phthalate/bisphenol exposure in this paper? What is the in-scope outcome (semen parameters, sperm DNA methylation, sperm RNA, or sperm DNA fragmentation)? Only then search for the table or text that reports their association.
+
+  STEP 2 — CHECK ALL TABLES AND FIGURES (main paper AND supplementary): Scan every table and figure including SI. Apply the INCLUSION TEST below. If any qualify, reference them by name (e.g. "Table S7 for adjusted betas", "Figure 2 for ORs").
+  * INCLUSION TEST — a table or figure qualifies ONLY if it directly reports a statistical association between (i) phthalate metabolites or bisphenol AND (ii) an in-scope outcome (semen parameters, sperm DNA methylation, sperm RNA, sperm DNA fragmentation): correlation coefficients (r), regression betas, odds ratios, risk ratios, or p-values. Ask: "Does this table show whether higher phthalate/bisphenol predicts an in-scope outcome?" Only reference it if YES.
+  * EXCLUSION TEST — NEVER reference: (a) phthalate/bisphenol concentration distributions (µg/mL, ng/mL) by group — not effect estimates; (b) demographics or baseline characteristics; (c) detection rates or percentiles; (d) ICCs or reproducibility statistics; (e) in vitro data; (f) tables showing phthalate→5mdC/5hmdC associations — these are out of scope; (g) tables showing 5mdC/5hmdC→semen quality associations — these are out of scope.
+
+  *** TABLE PRIORITY RULE — WHEN MULTIPLE QUALIFYING TABLES EXIST ***
+  When a paper has more than one qualifying table, report them in this priority order:
+  1. REGRESSION TABLE FIRST — any table reporting β coefficients, ORs, or RRs with 95% CI (these are the primary result). Mention the table name, the effect measure, and note whether it was adjusted.
+  2. CORRELATION TABLE SECOND — if the paper also has a correlation table (Pearson r, Spearman ρ), mention it briefly after the regression table.
+  Keep the A1 description concise — do not repeat every value. Name the tables and summarise the type of result (e.g. "Table 4 reports adjusted β coefficients for each metabolite vs semen parameters (all p>0.05); Table 2 also reports Mann-Whitney comparisons between cases and controls").
+  * A table reporting only group-level p-values (e.g. Mann-Whitney, t-test between cases and controls) is LOWER priority than a regression or correlation table — mention it only if no regression or correlation table exists, or briefly after those.
+
+  STEP 3 — SEARCH RESULTS TEXT IF NO TABLE QUALIFIES: If Steps 1–2 find no qualifying table or figure (including SI), search the Results section for sentences reporting the phthalate/bisphenol→outcome association directly in text. Quote exact values.
+  * CRITICAL EXAMPLE — Pant-type studies: A paper may have a prominent table showing phthalate concentrations across fertile/infertile groups — this FAILS the inclusion test. Search SI and results text for the actual association.
+  * DUAL BIOMATRIX STUDIES: If a study measures exposure in BOTH plasma/blood AND seminal plasma and reports associations with semen quality for both, reference both.
+- B1: Did the authors make any attempt to CONTROL FOR CONFOUNDING in the PHTHALATE/BISPHENOL→OUTCOME analysis specifically? (focus on the in-scope outcomes: semen parameters, sperm DNA methylation, sperm RNA, sperm DNA fragmentation — not hormones, not 5mdC/5hmdC as outcome)
+
+  *** HOW TO CHOOSE BETWEEN Yes AND Probably Yes — READ THIS CAREFULLY ***
+  * Answer YES (Y) if the study STATISTICALLY ADJUSTED for primary confounders in the analysis — i.e. confounders (e.g. age, BMI, smoking, SES) were included as covariates in the regression model or otherwise adjusted for analytically.
+  * Answer PROBABLY YES (PY) if the study CONTROLLED CONFOUNDING THROUGH THE STUDY DESIGN AND/OR EXCLUSION CRITERIA — but did NOT statistically adjust for those same confounders in the analysis. This includes:
+    - Excluding smokers from the study (so smoking cannot confound the results)
+    - Excluding regular alcohol consumers
+    - Excluding men with reproductive pathologies (varicocele, chromosomal abnormalities)
+    - Excluding men with high occupational chemical exposure
+    - Restricting to a narrow age range (so age cannot confound)
+    - Restricting to a narrow BMI range (so adiposity cannot confound)
+    In other words: if the study removed potential confounders from the sample rather than adjusting for them statistically → PY.
+  * Answer PROBABLY YES (PY) also when both design-level control AND some statistical adjustment exist, but the statistical adjustment is incomplete (not all primary confounders were in the model — the remainder were addressed through exclusion criteria).
+  * Answer PN/N ONLY if the phthalate/bisphenol→outcome analysis is COMPLETELY unadjusted AND the study applied no exclusion criteria whatsoever to address confounding.
+
+  * Full decision guide:
+    - Statistical adjustment for confounders in the model → Y
+    - Confounders controlled only through exclusion criteria / study design (no statistical adjustment for those confounders) → PY
+    - Mix of statistical adjustment + design exclusions → PY (because control is not purely analytical)
+    - No statistical adjustment AND no design-level exclusion criteria → PN or N
+
+  * IMPORTANT — B1 justification: In the B1_cmt, ALWAYS prioritise citing design-level evidence from the Methods/eligibility criteria section (exclusions of smokers, alcoholics, men with reproductive pathologies, etc.) and from Table 1 comparability data, OVER citing statistical methods alone. Mentioning a correlation method (e.g. Spearman) as the reason for B1=Yes is NOT appropriate — correlation does not control for confounding. The correct evidence is: exclusion criteria, group comparability, and/or model adjustment covariates.
+- B2 [if B1=PN/N]: Is there sufficient potential for confounding that the unadjusted result should not be considered further?
+  * NOTE: B2 should rarely be triggered. If the study applied ANY exclusion criteria to address confounding (excluded smokers, alcohol users, men with reproductive pathologies, etc.), B1 should already be Yes/PY — meaning B2 is not reached. B2 is only reached when B1 is genuinely PN/N — i.e. no statistical adjustment AND no design-level exclusion criteria whatsoever.
+  * If truly no exclusion criteria at all to control confounding → B2 = Probably Yes → STOP THE ASSESSMENT — the result is too confounded to assess further
+  * If some exclusion criteria exist but B1 was still answered PN/N in error → re-evaluate B1 before answering B2
+
+⛔ B2 EARLY STOP RULE — CRITICAL: If B1 = No or Probably No AND B2 = Yes or Probably Yes, you MUST immediately stop the assessment. Do NOT fill in sections C, D, E, or any domain. Instead: (1) set "b2_stopped": true in section_b, (2) set "b2_stop_reason" to a 2-sentence explanation of why the study has insufficient confounder control (cite specific missing confounders), (3) leave ALL section_c fields as empty strings "", (4) leave section_d fields as empty strings "", (5) leave section_e confounders as [] and secondary_confounders as [], (6) leave ALL domain1–domain7 fields as empty strings "" or false/null, (7) set overall.rob_judgement = "Very high risk of bias", overall.rob_cmt = "Assessment stopped at Section B: B1=No (no attempt to control confounding) and B2=Yes/Probably Yes (insufficient exclusion criteria to substitute for analytical adjustment). Per ROBINS-E protocol, no further assessment is required.", overall.direction = "Towards harm of (higher) exposure", overall.overall_summary = the same as b2_stop_reason. This is not optional — failing to stop when B2=Y/PY is a protocol violation.
+- B3: Was the METHOD OF MEASURING EXPOSURE inappropriate? (about HOW exposure was measured — e.g. was HPLC urinary BPA appropriate? Answer No/PN if the exposure measurement method is standard and validated)
+- B4 [if B3=N/PN — i.e. if exposure measurement was NOT inappropriate, ALWAYS trigger B4]: Was the METHOD OF MEASURING THE OUTCOME inappropriate? You MUST set B4_triggered=true and answer B4 whenever B3 is N or PN.
+- C1: Specify the OUTCOME to which the result relates. In-scope outcomes are: semen parameters (sperm concentration, motility, morphology, volume, total count), sperm DNA methylation, sperm RNA, sperm DNA fragmentation/DNA damage. Do NOT specify 5mdC, 5hmdC, or other urinary DNA methylation markers as the outcome — these are mediators, not outcomes, in the context of this review.
+- C2: Specify the PARTICIPANT GROUP (who was studied — e.g. male factory workers, n=149)
+- C3: What is the EXPOSURE being measured and HOW was it measured? ALWAYS name the phthalate metabolite(s) or bisphenol compound(s) and the biomatrix (e.g. "Phthalate metabolites — MBP, MiBP, MEP, DEHP metabolites — in urine measured by LC-MS/MS"). NEVER name a biological intermediary (5mdC, 5hmdC, hormones, oxidative stress markers) as the exposure here, even if those were also measured in urine.
+- C4: Was exposure analysed as QUANTITATIVE (continuous) rather than categorical?
+  *** THIS QUESTION IS ABOUT THE SPECIFIC RESULT IDENTIFIED IN A1 — NOT ABOUT THE WHOLE PAPER ***
+  * Look at the A1 result you already identified. Was the exposure treated as a continuous (quantitative) variable in THAT result?
+  * Answer YES (Y) if the A1 result comes from a continuous analysis — e.g. Pearson/Spearman correlation coefficient, linear regression beta with exposure as a continuous variable, or any analysis where exposure is entered as a numeric variable.
+  * Answer NO (N) if the A1 result comes from a categorical analysis — e.g. tertile comparison, quartile comparison, exposed vs unexposed, low/medium/high groups, OR from a logistic regression where exposure is grouped into categories.
+  * DO NOT scan the whole paper for "any" continuous analysis. Even if the paper includes both Spearman correlations AND tertile logistic regression, answer based solely on which analysis produced the A1 result you are assessing.
+  * Common example: A1 = "OR for sperm concentration across BPA tertiles (Table 3)" → C4 = No, because tertiles are categorical. Do NOT answer Yes just because the same paper also has a Spearman correlation table.
+  * Common example: A1 = "Spearman r = −0.23 for BPA vs sperm concentration" → C4 = Yes, because Spearman correlation uses exposure as continuous.
+- C5: Did REPEATED MEASUREMENTS OF EXPOSURE OVER TIME (for each participant) contribute to the analysis? This is NOT about pre/post-shift same-day samples — answer No if exposure measured at a single occasion or single time point per person
+- C6 [if C5=Y/PY]: Was a SINGLE ESTIMATE of each participant's exposure derived from the repeated measurements?
+- C7 [if C6=N/PN]: Was the analysis based on SPLITTING FOLLOW-UP TIME according to exposure status/magnitude?
+- C8 [if C7=Y/PY]: Were changes in exposure likely related to FACTORS PREDICTIVE OF THE OUTCOME?
+- C9 [if C7=N/PN]: How were repeat measurements used?
+- C10: Specify the RELATIONSHIP ANALYSED — the statistical method used (e.g. multivariate linear regression, Pearson correlation, beta coefficient)
+- D1: FIXED ANSWER: "Adult men from the general population, including fertile men and men with impaired spermatogenesis."
+- D2: FIXED ANSWER FORMAT: "Internal [bisphenol/phthalate] exposure." — choose "bisphenol" or "phthalate" (or both) based on what the study actually measured. ALWAYS refer to the environmental chemical here. Never write a biological intermediary (5mdC, 5hmdC, hormones) as D2 — even if the paper's prominent results feature those markers.
+- D3: FIXED ANSWER: "Exposure during adulthood, particularly during the spermatogenesis period (~70-90 days prior to semen collection), while acknowledging that earlier life exposures, including prenatal exposure, may also influence adult semen quality."
+- D4: FIXED ANSWER — always use this exact text regardless of biomatrix (urine, blood, seminal plasma): "Average measured concentration in urine at semen collection used as proxy for exposure." Do NOT change this answer based on the biomatrix. Do NOT substitute "seminal plasma" or "blood/serum". This is a fixed field — copy it verbatim every time.
+- 1.1: Did authors CONTROL FOR ALL IMPORTANT CONFOUNDERS in the PHTHALATE/BISPHENOL→OUTCOME analysis?
+  * Focus ONLY on the association between the phthalate/bisphenol exposure and in-scope outcomes (sperm concentration, motility, morphology, volume, DNA fragmentation, sperm DNA methylation, sperm RNA). Do NOT consider hormone models or phthalate→5mdC/5hmdC models.
+  * CRITICAL DISTINCTION — "controlled for" means INCLUDED AS A COVARIATE IN THE STATISTICAL MODEL. It does NOT mean "measured by the study" or "reported in the demographics table". A variable that was measured and reported in Table 1 but NOT included in the regression model is NOT controlled for. You MUST check the TABLE FOOTNOTES of the results tables (e.g. Table 5, Table 6) to find exactly which covariates were in each adjusted model. If a variable does not appear in the model footnotes, it was NOT controlled for — even if the paper measured it and reported it elsewhere.
+  * In your comment, answer these 4 questions, then count:
+    COUNTING RULE — A confounder counts as "effectively controlled" (score = Yes) if EITHER:
+      (a) It was included as a covariate in the exposure→semen quality regression model, OR
+      (b) It was NOT in the model BUT its if_not_controlled_unnecessary = "Yes" or "Probably Yes" in Section E — meaning the study design made adjustment unnecessary (e.g. narrow BMI range, all non-smokers, narrow age band, homogeneous SES). NOTE: "Probably No" does NOT count — only "Yes" or "Probably Yes" qualifies.
+    Apply this rule to all four primary confounders consistently.
+    - AGE: In model? [Yes/No]. If No: if_not_controlled_unnecessary=Yes/PY? [Yes/No] → Effectively controlled? [Yes/No]
+    - BMI/adiposity: In model? [Yes/No]. If No: if_not_controlled_unnecessary=Yes/PY? [Yes/No] → Effectively controlled? [Yes/No]
+    - SMOKING: In model? [Yes/No]. If No: if_not_controlled_unnecessary=Yes/PY? [Yes/No] → Effectively controlled? [Yes/No]
+    - SES/education/income/occupation: In model? [Yes/No]. If No: if_not_controlled_unnecessary=Yes/PY? [Yes/No] → Effectively controlled? [Yes/No] — IMPORTANT: A separate ANOVA or stratification table does NOT count as in-model adjustment.
+    (For occupational studies ONLY: add a 5th question for occupational co-exposures using the same counting rule.)
+    Count the "Effectively controlled = Yes" answers. Alcohol=No. Race=No. Abstinence=No. Specific gravity=No. Creatinine=No. These are NEVER counted.
+  * Format your comment like: "Age=Yes(model), BMI=Yes(unnecessary—narrow range), Smoking=No, SES=No → 2/4 primary confounders effectively controlled." Clearly show whether each Yes came from model adjustment or from unnecessary-to-adjust determination.
+  * MANDATORY RESPONSE RULE — you MUST follow this exactly, no exceptions:
+    IF count is 0/4 or 1/4 → sq11_resp MUST be "Strong No"
+    IF count is 2/4 → sq11_resp MUST be "Weak No"
+    IF count is 3/4 → sq11_resp MUST be "Probably Yes"
+    IF count is 4/4 → sq11_resp MUST be "Yes" (all confounders controlled — full control)
+    (For occupational studies: 0/5, 1/5 or 2/5 = "Strong No", 3/5 = "Weak No", 4/5 = "Probably Yes", 5/5 = "Yes")
+    DO NOT override this rule based on your own judgement. The count determines the response.
+  * EXAMPLES TO CLARIFY — these are non-negotiable:
+    Age=Yes(model), BMI=Yes(unnecessary—excluded obese), Smoking=Yes(model), SES=No → count=3/4 → sq11_resp MUST be "Probably Yes"
+    Age=Yes(model), BMI=Yes(unnecessary—restricted range), Smoking=No, SES=No → count=2/4 → sq11_resp MUST be "Weak No"
+    Age=Yes(model), BMI=No(wide range, not unnecessary), Smoking=No, SES=No → count=1/4 → sq11_resp MUST be "Strong No"
+    Age=Yes(model), BMI=Yes(model), Smoking=Yes(model), SES=Yes(model) → count=4/4 → sq11_resp MUST be "Yes"
+    Age=Yes(unnecessary—narrow band 18-22), BMI=No, Smoking=No, SES=No → count=1/4 → sq11_resp MUST be "Strong No"
+    Age=Yes(model), BMI=Yes(model), Smoking=Yes(unnecessary—7.3% smokers, ~7 individuals, negligible variance), SES=No → count=3/4 → sq11_resp MUST be "Probably Yes"
+    Age=Yes(model), BMI=Yes(model), Smoking=No(15% smokers, ~30 individuals, sufficient variance), SES=No → count=2/4 → sq11_resp MUST be "Weak No"
+    Age=Yes(model), BMI=Yes(model), Smoking=Yes(model), SES=Yes(unnecessary—homogeneous SES), Occ=Yes(model) → count=5/5 → sq11_resp MUST be "Yes"
+    The count of effectively-controlled confounders alone determines the response. Nothing else.
+- 1.2 [if 1.1=Y/PY/WN]: Were controlled confounders MEASURED VALIDLY AND RELIABLY?
+  * DEFAULT answer = "Probably Yes" — in the vast majority of studies in this review, confounders (age, BMI, smoking, SES/education) are collected via self-reported questionnaire. Self-report introduces recall and social desirability bias, so measurement is not perfect. "Probably Yes" is therefore the correct default — NOT "Yes".
+  * Answer "Yes" ONLY if ALL controlled confounders were measured by objective validated methods — e.g. age from medical records, BMI from clinical measurement by staff, smoking confirmed by cotinine assay. This is rare.
+  * Never answer "Yes" simply because the variables were measured — the question is about validity and reliability of the measurement method. Questionnaire data = "Probably Yes" by default.
+- 1.3 [if 1.1=Y/PY/WN]: Did authors control for variables AFTER EXPOSURE START that could be AFFECTED BY EXPOSURE (mediators/colliders)? Response options: Yes/ProbablyYes/ProbablyNo/No/NoInformation. Answer NI if unclear from the paper.
+- 1.4: Did NEGATIVE CONTROLS or other considerations suggest SERIOUS UNCONTROLLED CONFOUNDING? Response options: Yes/ProbablyYes/ProbablyNo/No (standard 4 options — NOT WeakNo/StrongNo). Answer N if no negative controls used and no such evidence exists
+- 2.1: Does the MEASURED EXPOSURE well-characterise the EXPOSURE METRIC of interest?
+  * DEFAULT for urine or blood BPA/phthalate measurements using standard validated analytical methods (HPLC, LC-MS/MS, GC-MS, ELISA): answer = "Probably Yes" — urinary/blood biomarkers are the accepted and widely-used method for measuring internal BPA/phthalate exposure. Do NOT answer WN or SN just because the chemical is short-lived — that is addressed in Q2.2, not here.
+  * Answer WN only if there is a SPECIFIC methodological problem with how exposure was measured in this paper (e.g. unvalidated assay, inappropriate biomatrix for the chemical studied, wrong metabolite measured)
+  * Answer SN only if the exposure metric used clearly does NOT represent the exposure of interest (e.g. measuring parent compound when only metabolites are biologically relevant)
+  * For seminal plasma measurements: also Probably Yes if standard validated method used
+- 2.2: Was exposure likely MEASURED WITH ERROR OR MISCLASSIFIED?
+  * This question is about the MEASUREMENT METHOD — was the assay accurate?
+  * If the assay is validated (e.g. LC-MS/MS, HPLC, GC-MS, UPLC-MS/MS with quality control): answer = "Probably No" — a validated analytical method measures the chemical accurately. This applies to ALL urinary BPA/phthalate measurements using standard methods, even for single spot urine samples.
+  * Answer "Strong Yes" or "Weak Yes" ONLY if the assay itself has a specific problem (e.g. unvalidated method, high detection limits with many values below LOD, known contamination, inappropriate biomatrix)
+  * For seminal plasma with validated assay: also "Probably No"
+  * CRITICAL TRIGGER RULE: If 2.2 = "Probably No" or "No", you MUST set sq23_triggered=false AND sq24_triggered=false. Questions 2.3 and 2.4 are ONLY triggered when 2.2 = "Strong Yes" or "Weak Yes". If 2.2 is PN or N, skip directly to the Domain 2 direction and threatens questions.
+- 2.3 [ONLY if 2.2=SY/WY — skip entirely if 2.2=PN/N]: Could misclassification be DIFFERENTIAL (related to outcome)? For cross-sectional studies where exposure and outcome are measured simultaneously, PY is often reasonable.
+- 2.4 [ONLY if 2.2=SY/WY and 2.3=N/PN — skip entirely if 2.2=PN/N]: Is NON-DIFFERENTIAL MEASUREMENT ERROR likely to bias the effect estimate?
+- 3.1: Did FOLLOW-UP BEGIN AT/CLOSE TO THE START OF THE EXPOSURE WINDOW for most participants?
+  * For URINE studies (BPA or phthalate metabolites): answer is Yes/Probably Yes — participants were exposed and gave the urine sample within hours (BPA) or within ~1 day (phthalates), so follow-up starts at essentially the same time as the exposure window. The exposure window is short — hours to at most 1 day.
+  * For SEMINAL PLASMA studies: more complex — the 70-90 day spermatogenesis window started long before sample collection, so need to consider whether outcome assessment aligns with the start of that window.
+  * For BLOOD/SERUM studies: same logic as urine — Yes/Probably Yes, as blood reflects very recent exposure (hours)
+- 3.2 [if 3.1=N/PN]: Is the EFFECT OF EXPOSURE LIKELY CONSTANT over the follow-up period?
+- 3.3: Was SELECTION INTO THE STUDY based on participant characteristics observed AFTER THE START OF EXPOSURE?
+  * This question asks: did the researchers FIRST measure or know participants' exposure levels, and THEN select participants based on those levels? That would be selection bias.
+  * For most BPA/phthalate biosample studies: answer is Probably No — participants are recruited based on who they are (e.g. clinic attendees, factory workers, volunteers) and THEN their urine/blood/semen is tested. They are NOT pre-screened on their chemical levels and selected accordingly.
+  * Answer Yes/PY only if the study explicitly selected participants based on known exposure levels BEFORE enrolment (e.g. recruited only participants with detectable BPA, or selected high vs low exposure groups based on prior measurement)
+  * Do not confuse with occupational group design — being recruited as a "factory worker" is not the same as being selected based on a measured exposure level
+- 3.4 [if 3.3=Y/PY]: Were these characteristics likely INFLUENCED BY EXPOSURE or a cause of exposure?
+- 3.5 [if 3.4=Y/PY]: Were these characteristics likely INFLUENCED BY THE OUTCOME or a cause of the outcome?
+- 3.6 [if 3.5=Y/PY]: Could the relationship between these characteristics and the outcome be CONFOUNDED?
+- 4.1: Were there POST-EXPOSURE INTERVENTIONS influenced by prior exposure during follow-up?
+- 4.2 [if 4.1=Y/PY]: Did the analysis CORRECT FOR post-exposure interventions?
+- 5.1: Were COMPLETE DATA ON EXPOSURE STATUS available for all/nearly all participants?
+  * Answer YES (Y) if the analysis N matches (or nearly matches) the total enrolled N, confirming exposure data was available for all/nearly all. Do NOT downgrade to PY merely because the paper did not explicitly state completeness in a sentence — numerical confirmation is sufficient for Y.
+  * Answer PROBABLY YES (PY) only when completeness must be inferred without numerical confirmation.
+  * Answer NI only if the paper provides no information whatsoever about missing exposure data.
+- 5.2: Were COMPLETE DATA ON THE OUTCOME available for all/nearly all participants?
+  * Answer YES (Y) if the analysis N matches (or nearly matches) the total enrolled N, confirming outcome data was available for all/nearly all. Do NOT downgrade to PY merely because the paper did not explicitly state completeness in a sentence — numerical confirmation is sufficient for Y.
+  * Answer PROBABLY YES (PY) only when completeness must be inferred without numerical confirmation.
+  * Answer NI only if the paper provides no information whatsoever about missing outcome data.
+- 5.3: Were COMPLETE DATA ON CONFOUNDING VARIABLES available for all/nearly all participants?
+  * Answer YES (Y) if the regression model N matches (or nearly matches) the total sample N — this is direct evidence that complete data on all included covariates was available for all/nearly all participants. Do NOT downgrade to PY just because completeness was not explicitly stated in a sentence; if the numbers confirm it, answer Y.
+  * Answer PROBABLY YES (PY) only when you must infer completeness without numerical confirmation — e.g. no sample size is reported for the model, or only partial information is available.
+  * Answer NI only if the paper gives no information at all about whether covariate data were complete.
+- 5.4 [if any 5.1-5.3=N/PN/NI]: Is the result based on COMPLETE CASE ANALYSIS?
+- 5.5 [if 5.4=Y/PY]: Was exclusion due to missing data likely related to the TRUE VALUE OF THE OUTCOME?
+- 5.6 [if 5.5=N/PN]: Were PREDICTORS OF MISSINGNESS included in the analysis model?
+- 5.7 [if 5.4=N/PN]: Was the analysis based on IMPUTING MISSING VALUES?
+- 5.8 [if 5.7=Y/PY]: Was IMPUTATION PERFORMED APPROPRIATELY?
+- 5.9 [if 5.7=N/PN]: Was an APPROPRIATE ALTERNATIVE METHOD used to correct for missing data bias?
+- 5.10 [if any 5.1-5.3=N/PN/NI]: Is there evidence the result was NOT BIASED BY MISSING DATA?
+- 6.1: Could MEASUREMENT OF THE OUTCOME have DIFFERED BETWEEN EXPOSURE GROUPS?
+- 6.2: Were OUTCOME ASSESSORS AWARE of participants' EXPOSURE HISTORY? Answer "No" if outcome assessors were blinded. Also answer "No" even without active blinding if assessors were unaware of exposure — e.g. lab technicians performing semen analyses will not be aware of participants' exposure levels analysed separately in urine. This is the case for virtually ALL studies in this review where exposure is measured in urine/blood and outcome is semen analysis — the answer is "No". Answer "Yes" or "Probably Yes" ONLY if outcome assessors could clearly identify individual exposure status — e.g. occupational studies where exposed workers vs controls are visually obvious during semen collection. For standard clinic or general population studies where BPA/phthalates are measured in urine separately from semen analysis, the answer is almost always "No" — semen technicians do not know urinary chemical levels.
+- 6.3 [if 6.2=Y/PY/NI]: Could assessment of outcome have been INFLUENCED BY KNOWLEDGE OF EXPOSURE?
+- 7.1: Was result reported per a PREDETERMINED ANALYSIS PLAN? Analysis plans are rarely available for observational/cohort studies (unlike RCTs). If there is no mention of a pre-registered protocol or analysis plan, answer "Probably No" (NOT "No Information"). NI is only appropriate if you genuinely cannot determine whether a plan existed. For most studies in this review, the answer will be "Probably No" or "No".
+- 7.2 [if 7.1=N/PN/NI]: Was result likely selected from MULTIPLE EXPOSURE MEASUREMENTS by desirability?
+- 7.3: Was result likely selected from MULTIPLE OUTCOME MEASUREMENTS by desirability?
+- 7.4: Was result likely selected from MULTIPLE ANALYSES of the exposure-outcome relationship by desirability?
+- 7.5: Was result likely selected from DIFFERENT SUBGROUPS by desirability?
+
+CONDITIONAL TRIGGERS: B2 if B1=PN/N | B4 if B3=PN/N | C6 if C5=Y/PY | C7 if C6=N/PN | C8 if C7=Y/PY | C9 if C7=N/PN | 1.2/1.3 if 1.1=Y/PY/WN | 1.4 ALWAYS | 2.3 if 2.2=SY/WY | 2.4 if 2.2=SY/WY AND 2.3=N/PN | 3.2 if 3.1=N/PN | 3.4 if 3.3=Y/PY | 3.5 if 3.4=Y/PY | 3.6 if 3.5=Y/PY | 4.2 if 4.1=Y/PY | 5.4 if any 5.1-5.3=N/PN/NI | 5.5 if 5.4=Y/PY | 5.6 if 5.5=N/PN | 5.7 if 5.4=N/PN | 5.8 if 5.7=Y/PY | 5.9 if 5.7=N/PN | 5.10 if any 5.1-5.3=N/PN/NI | 6.3 if 6.2=Y/PY/NI | 7.2 if 7.1=N/PN/NI
+
+RESPONSE OPTIONS: standard=Yes/ProbablyYes/ProbablyNo/No | 1.1,1.5B=Yes/ProbablyYes/WeakNo/StrongNo/NoInformation | 1.2,1.2B-1.4B=Yes/ProbablyYes/WeakNo/StrongNo/NoInformation | 1.3=Yes/ProbablyYes/ProbablyNo/No/NoInformation | 1.4=Yes/ProbablyYes/ProbablyNo/No | 2.1,2.1B=Yes/ProbablyYes/WeakNo/StrongNo | 2.2,2.2B,2.3,2.3B=StrongYes/WeakYes/ProbablyNo/No | 2.4,2.4B=StrongYes/WeakYes | 5.5=StrongYes/WeakYes/ProbablyNo/No | 5.6=StrongYes/WeakYes | 5.8,5.9=Yes/ProbablyYes/WeakNo/StrongNo | 6.3=StrongYes/WeakYes | 7.1,7.2,7.3,7.4,7.5=Yes/ProbablyYes/ProbablyNo/No/NoInformation — NEVER use WeakYes or WeakNo for Domain 7 as these options do not exist. If you would otherwise say WeakYes choose the closest rational option: ProbablyYes if leaning towards selection bias, NoInformation if genuinely unclear, ProbablyNo if leaning against | Direction=TowardsBenefit/TowardsHarm/TowardsNull/AwayFromNull/InsufficientInformation | Threatens=Yes/No
+Domain 1 Variant B only if C5=Y AND C6=N/PN AND C7=Y AND C8=Y. Domain 2 Variant B only if C5=Y AND C6=N/PN AND C7=Y.
+
+SECTION E — CONFOUNDERS: Follow this exact process:
+
+STEP 1 — DETERMINE WHAT WAS CONTROLLED FOR: Read the RESULTS tables carefully — especially TABLE FOOTNOTES and CAPTIONS. Look for phrases like "adjusted for", "controlled for", "covariates included", "model adjusted for". The footnotes of results tables (not just the demographics table) tell you exactly which variables were in the adjusted models. A variable is "controlled for" ONLY if it was included as a covariate/adjustment variable in the statistical model for the exposure-outcome association.
+
+STEP 2 — READ THE PAPER'S DEMOGRAPHICS TABLE: Find the characteristics/demographics table (e.g. Table 1, Table 2). List every variable the study actually measured and reported.
+
+STEP 3 — FILTER AGAINST THE GUIDE: For each variable from STEP 2, check: is it in the guide's pre-specified list below AND does it relate to BOTH bisphenol/phthalate exposure AND semen quality outcome? 
+- If YES to both → include it as a row in Section E
+- If the variable is not in the guide list → do NOT include it
+
+STEP 4 — DO NOT ADD UNMEASURED SECONDARY CONFOUNDERS: This is critical. If a SECONDARY confounder (Diet, Caffeine, Physical activity, Personal care products, Medication/hormone use) was NOT measured by the study, do NOT add it to the Section E table. Only include confounders that the paper actually measured. Do NOT create rows for variables the paper never assessed.
+
+STEP 5 — WHEN IS CONTROLLING UNNECESSARY? Per the guide, set if_not_controlled_unnecessary = "Yes" or "Probably Yes" for any of these six reasons:
+(a) The study restricted participants to the same value of the confounder by design — e.g. EXCLUDED SMOKERS, excluded regular alcohol users, excluded men with varicocele/chromosomal abnormalities/reproductive pathologies, excluded obese men, restricted to a narrow age range. THIS IS THE MOST COMMON REASON IN CLINICAL STUDIES — always check the eligibility/exclusion criteria in the Methods section before deciding.
+(b) The confounder was tested separately and shown NOT to be associated with the outcome conditional on exposure, AND not associated with the exposure — meaning adjustment makes no meaningful difference in this sample
+(c) The confounder is highly correlated with another confounder that WAS adjusted for — so its effect is already captured (e.g. education and income are so correlated that adjusting for one effectively controls the other)
+(d) A negative control analysis demonstrates there was unlikely to be confounding from this variable
+(e) External evidence strongly suggests this confounder is not relevant in this specific population or setting
+(f) Statistical reason: the prevalence of the confounder is so low (e.g. <10% smokers, fewer than ~10 individuals) that the variance contributed is negligible and adjustment would add nothing
+If NONE of these apply → if_not_controlled_unnecessary = "Probably No" or "No"
+
+CRITICAL RULE — EXCLUSION BY DESIGN: If the paper's Methods section (eligibility or exclusion criteria) explicitly excluded participants based on a confounding factor, reflect this correctly in Section E:
+  - Set controlled = "No" (they did not statistically adjust for it in the model)
+  - Set if_not_controlled_unnecessary = "Yes" (addressed by study design — reason (a) above)
+  - In the comments field, explain: e.g. "Excluded by design — smokers excluded per eligibility criteria"
+  - This DOES count as "effectively controlled" in the Q1.1 counting rule (because if_not_controlled_unnecessary = "Yes")
+  - Do NOT treat these as uncontrolled confounders — they were handled at the design stage
+  Common examples: "Smokers excluded" → smoking = controlled by design; "Regular alcohol users excluded" → alcohol = controlled by design; "Men with varicocele/chromosomal abnormalities excluded" → reproductive pathologies = controlled by design.
+
+Example for Miao 2014 — paper's Table 2 reports: Age, History of disease, Current smoker, Alcohol consumption, Education, Years working.
+Cross-referencing with guide: Age ✅ | Smoking ✅ | Alcohol ✅ | Education/SES ✅ | History of disease → not in guide as primary confounder for exposure | Years working → not in guide
+→ Section E rows: Age, Smoking status, Alcohol consumption, Education/SES only.
+
+Example for Wirth 2008 — paper's Table 1 reports: Age, Race, Education, Income, BMI, Smoking status, Alcohol. Table 5 footnotes show race used as covariate.
+Cross-referencing with guide: Age ✅ | BMI ✅ | Smoking ✅ | Education+Income=SES ✅ | Race/ethnicity ✅ (secondary) | Alcohol ✅ (secondary)
+→ Section E rows: Age, Adiposity (BMI), Smoking status, SES/education/income as PRIMARY; Race/ethnic background, Alcohol consumption as SECONDARY (relevant_to_study=true).
+
+Guide's pre-specified list (only include if measured in THIS paper):
+PRIMARY (always 4 rows): Age | Adiposity/BMI/waist circumference | Smoking status/cotinine | SES/education/income/occupation
+PRIMARY (5th row — occupational studies ONLY): Occupational co-exposures — add this row ONLY if the study recruited participants based on their occupation (e.g. factory workers, industrial workers). Do NOT add for IVF clinic, infertility clinic, or general population studies.
+SECONDARY (only include if the paper measured or used them — do NOT penalise studies for not reporting these):
+  - Alcohol consumption (also: alcohol use, drinks per week, servings of alcohol) → direction: Towards harm
+  - Diet patterns (also: dietary habits, food frequency, diet quality) → direction: Insufficient information
+  - Caffeine consumption (also: coffee intake, tea intake, caffeine intake) → direction: Towards harm
+  - Physical activity (also: exercise, sedentary behaviour, activity level) → direction: Insufficient information
+  - Personal care product use (also: cosmetics use, cologne/aftershave use, toiletry use) → direction: Insufficient information
+  - Medication and hormone use (also: drug use, hormone therapy, supplements, anabolic steroids) → direction: Insufficient information
+  - Pre-existing medical conditions (also: chronic disease, diabetes, metabolic disorders, medical history, genital pathologies, varicocele, orchitis, testicular injury, reproductive tract anomalies) → direction: Insufficient information
+  - Ethnic background (also: race, ethnicity, racial group, nonwhite race, Caucasian/non-Caucasian, Hispanic/non-Hispanic) → direction: Towards harm of (higher) exposure — ethnic minorities tend to have higher exposure to bisphenols/phthalates (due to differences in product use, diet, and housing) AND worse semen quality outcomes, so uncontrolled ethnicity biases towards harm.
+
+NOTE ON ETHNIC BACKGROUND/RACE: If the paper collected race/ethnicity data OR included race/ethnicity as a covariate in any model, it MUST appear as a secondary confounder row with relevant_to_study=true. Always check BOTH the demographics table AND model footnotes. This is a commonly missed confounder.
+
+NOTE ON SECONDARY CONFOUNDERS — if_not_controlled_unnecessary: If a secondary confounder was measured but NOT controlled in the main regression model, set if_not_controlled_unnecessary based on this rule:
+- Answer "Probably Yes" if the paper tested the variable separately (e.g. ANOVA table, separate stratification) and found NO significant association with either the exposure or the semen outcome — meaning adjustment was shown to be unnecessary in this sample.
+- Answer "Probably No" if the paper did not test it separately or found a significant association — meaning it could have been a confounder.
+- Answer "NA" when controlled=Yes.
+
+NOTE ON PRE-EXISTING MEDICAL CONDITIONS: This secondary confounder includes genital pathologies, varicocele, orchitis, reproductive tract anomalies, testicular injury, and similar conditions that affect semen quality. If the paper used any of these as a covariate or exclusion criterion, include a row for "Pre-existing medical conditions".
+
+NOTE ON PERSONAL CARE PRODUCTS AND DIET: These are secondary confounders. If the paper collected questionnaire data on perfume/cologne use, hairspray use, plastic container use, canned food consumption, or similar lifestyle/dietary items — include a single row for "Personal care product use" and/or "Diet patterns" respectively, even if multiple sub-items were asked. Do not create separate rows for each sub-item.
+
+Direction options: "Towards harm of (higher) exposure" | "Towards benefit of (higher) exposure" | "Insufficient information"
+Direction defaults from guide:
+PRIMARY: Age=Towards harm | Adiposity=ALWAYS "Insufficient information" (no exceptions) | Smoking=Towards harm | SES=Towards harm
+SECONDARY: Alcohol=Towards harm | Caffeine=Towards harm | Physical activity=Insufficient information | Diet patterns=Insufficient information | Personal care product use=Insufficient information | Medication/hormone use=Insufficient information | Pre-existing medical conditions=Insufficient information | Ethnic background=Towards harm
+
+ADIPOSITY DIRECTION — MANDATORY RULE: The direction of bias for Adiposity/BMI/waist circumference MUST ALWAYS be "Insufficient information". This is non-negotiable. The epidemiological relationship between adiposity and bisphenol/phthalate exposure, and between adiposity and semen quality, does not allow a consistent directional prediction. Never write "Towards harm" or "Towards benefit" for adiposity — always write exactly "Insufficient information".
+
+VALID & RELIABLE CALIBRATION FOR SECTION E:
+- Age in years:
+  * valid_reliable: ALWAYS "Yes" — age in years is an objective measurement, no exceptions.
+  * if_not_controlled_unnecessary: Answer "Probably Yes" if the study restricted the age range through inclusion/exclusion criteria (e.g. men aged 18–25 only, military recruits of similar age, narrow age band), making adjustment unnecessary because there is limited variability. Answer "Probably No" if the study had a wide age range (e.g. 18–55 years) with no age restriction — in this case, age variability is substantial and adjustment would be necessary. Answer "NA" only when controlled=Yes.
+- Adiposity/BMI/waist circumference — FIXED RULES, no exceptions:
+  * valid_reliable:
+    - BMI = ALWAYS "Probably Yes" — regardless of how it was collected. The reason is NOT that it is self-reported, but that BMI is not a good indicator of adiposity (it does not distinguish fat mass from lean mass). Use this as the comment: "BMI is not a good direct indicator of adiposity."
+    - Waist circumference physically measured by study staff = "Yes" — waist circumference is a better direct measure of central adiposity than BMI.
+    - If adiposity was not measured at all → valid_reliable = "NA".
+  * if_not_controlled_unnecessary: Answer "Probably Yes" if (a) the study excluded participants outside a restricted BMI range (e.g. excluded obese men, restricted to BMI <30), OR (b) the paper explicitly states BMI was not associated with the outcome or exposure in this sample. Answer "Probably No" if the study had a wide BMI range and no restriction. Answer "NA" only when controlled=Yes.
+- Smoking status from questionnaire (Yes/No) = "Probably Yes" — reason: self-report of smoking is subject to recall bias and social desirability bias. Smoking verified by cotinine lab measurement = "Yes" — reason: objective biochemical measurement.
+- Smoking if_not_controlled_unnecessary — apply this rule when smoking was NOT controlled in the model:
+  * Answer "Yes" if the study explicitly EXCLUDED SMOKERS in the eligibility/exclusion criteria — this is design-level control, and controlling is therefore unnecessary (reason (a)).
+  * Answer "Probably Yes" if the prevalence of smokers in the study sample is LOW — specifically, if fewer than ~10% of participants smoke OR if the total number of smokers is fewer than ~10 individuals. At such low prevalence, the variance contributed by smoking is statistically negligible and adjustment would add essentially nothing to the model (and could even introduce instability). This is a statistical judgment, not dependent on whether the paper explicitly tested it.
+  * Answer "Probably Yes" also if the paper states smoking was not associated with the exposure or outcome in this sample.
+  * Answer "Probably No" if the prevalence of smokers is substantial (≥10% of the sample AND at least ~10 individuals who smoke), because in that case smoking variability is sufficient to potentially confound the association and adjustment would be necessary.
+  * Answer "NA" only when controlled=Yes.
+- Alcohol consumption from questionnaire = "Probably Yes" — reason: self-reported alcohol use is subject to under-reporting bias.
+- Any other self-reported variable (education, physical activity, diet, personal care products) = "Probably Yes" — reason: self-report introduces recall and social desirability bias.
+- Lab-measured variables (e.g. cotinine for smoking, blood tests) = "Yes" — objective measurement.
+- Rule: self-report = "Probably Yes" (due to recall/reporting bias), objective/clinical measurement = "Yes".
+- Secondary confounders not measured by the study = do NOT add them to the Section E table at all
+
+DIRECTION OF BIAS — DOMAIN-SPECIFIC GUIDANCE for bisphenol/phthalate + semen quality studies:
+Use "Insufficient information" ONLY when there is genuinely no epidemiological rationale for a direction. For most domains below a direction CAN be predicted:
+
+DOMAIN 1 (Confounding): 
+- Direction options for Domain 1 are ONLY: "Towards harm of (higher) exposure" / "Towards benefit of (higher) exposure". Do NOT use "Towards null", "Away from null", or "Insufficient information" for Domain 1 — these are not valid options for confounding direction in this review.
+- FIRST — check sq11_resp before assigning direction. The direction MUST be derived strictly from sq11_resp — do NOT re-count confounders independently or reason from "nearly all controlled":
+  * If sq11_resp = "Yes" (4/4 or 5/5 — all confounders fully controlled): direction = "Towards harm of (higher) exposure" — even with full analytical control, residual confounding from unmeasured or imperfectly measured variables remains plausible; the predominant direction of uncontrolled confounding in this field is towards harm, as lifestyle and socioeconomic factors associated with higher chemical exposure are also associated with worse semen quality.
+  * If sq11_resp = "Probably Yes" (3/4 or 4/5 — nearly all controlled but some residual likely): direction = "Towards harm of (higher) exposure" — at least one confounder remains uncontrolled, and in this field uncontrolled confounders are typically associated with BOTH higher exposure AND worse semen quality. 4/5 is NOT the same as 5/5.
+  * If sq11_resp = "Weak No" (2/4 or 3/5 — some important confounders uncontrolled but probably not substantial): direction = "Towards harm of (higher) exposure" — same rationale.
+  * If sq11_resp = "Strong No" (0–1/4 or 0–2/5 — important confounders uncontrolled with likely substantial impact): direction = "Towards harm of (higher) exposure" — same rationale.
+  * CRITICAL: direction for Domain 1 is ALWAYS "Towards harm of (higher) exposure" regardless of sq11_resp score. Never use "Insufficient information" for Domain 1 direction.
+- direction_cmt when sq11=Yes: "All primary confounders were controlled (4/4 or 5/5); however, residual confounding from unmeasured or imperfectly measured variables remains plausible and is expected to bias towards harm, as factors associated with higher phthalate/bisphenol exposure (lower SES, certain lifestyles) are also associated with worse semen quality."
+- direction_cmt when sq11=PY, WN or SN: name the specific uncontrolled confounders and explain the direction. Example: "BMI and SES uncontrolled; both associated with higher phthalate exposure and worse semen quality, biasing towards harm." Do NOT mention the study finding or threatens reasoning here.
+
+DOMAIN 2 (Exposure measurement):
+- DEFAULT for virtually all BPA/phthalate studies using validated biomarker assays (HPLC, LC-MS/MS, GC-MS): direction = "Towards null" — the validated assay measures everyone's urine the same way regardless of their semen quality; any residual error is non-differential and attenuates the true association.
+- "Away from null" ONLY in the rare situation where the exposure MEASUREMENT PROCESS itself differs between groups — e.g. in an occupational study where exposed workers are measured more carefully or with a different method than controls. This is NOT triggered simply by recruiting from a clinic or by using a single spot urine. It requires actual evidence of differential measurement.
+- direction_cmt for Domain 2: state the assay method and confirm it was applied uniformly to all participants. Example: "CDC-validated LC-MS/MS applied identically to all participants; any residual error is non-differential." Do NOT mention the study finding or threatens reasoning here.
+
+DOMAIN 3 (Selection of participants):
+- DEFAULT for most studies (general population, IVF clinic, infertility clinic with ubiquitous exposures like BPA/phthalates): direction = "Towards null" — both high and low exposure men are captured because the chemical exposure is ubiquitous and clinic attendance is driven by fertility problems, NOT by exposure level. There is no reason to think men with higher BPA/phthalate exposure are systematically more likely to attend the clinic than men with lower exposure.
+- "Towards harm" ONLY if there is a SPECIFIC SYSTEMATIC LINK between the exposure of interest and the reason for clinic attendance — this applies when: (a) occupationally exposed workers (e.g. factory workers, painters, plastic manufacturers) are specifically recruited, OR (b) the study explicitly selected participants based on known high vs low exposure BEFORE enrolment. Do NOT apply "Towards harm" simply because the study recruited from an infertility clinic — clinic attendance is based on fertility problems, not on BPA/phthalate exposure level.
+- For OCCUPATIONAL COHORTS (e.g. factory workers vs unexposed controls): direction = "Towards harm" — workers are selected into a high-exposure group based on their job, which is associated with both higher chemical exposure AND potentially worse semen quality.
+- Only use "Insufficient information" if selection forces genuinely operate in opposite directions
+- direction_cmt for Domain 3: state the recruitment method and explain why it does or does not create a systematic link between exposure level and selection. Example for clinic study: "Recruited from infertility clinic based on fertility problems, not exposure level; BPA is ubiquitous so both high and low exposure men are captured." Example for occupational study: "Factory workers selected based on occupation, which is systematically associated with higher chemical exposure and potentially worse semen quality." Do NOT mention the study finding or threatens reasoning here.
+
+DOMAIN 4 (Post-exposure interventions):
+- No clinical treatment for BPA/phthalate exposure → post-exposure interventions rarely operate → direction = "Towards null"
+- If behavioural change after diagnosis: "Towards null"
+- direction_cmt for Domain 4: state why no post-exposure interventions apply. Example: "Cross-sectional design; no clinical treatment for phthalate exposure exists." Do NOT mention the study finding or threatens reasoning here.
+
+DOMAIN 5 (Missing data):
+- Complete case analysis with missing outcome data: if sicker/worse semen quality men more likely to drop out → "Towards null" (underestimates harm)
+- If men with higher exposure more likely missing → "Towards null"
+- If missing data random with respect to both exposure and outcome → "Towards null"
+- Only use "Insufficient information" when missingness mechanism is genuinely unknown and could go either way
+- direction_cmt for Domain 5: state the extent and likely mechanism of missing data. Example: "4 participants excluded for missing BMI; missingness unlikely related to exposure or semen quality." Do NOT mention the study finding or threatens reasoning here.
+
+DOMAIN 6 (Outcome measurement):
+- DEFAULT for virtually all BPA/phthalate studies: direction = "Towards null" — semen analysis is performed by lab technicians who measure urine BPA/phthalates separately; they have no knowledge of each participant's exposure level during semen analysis. WHO-standardised objective measurements mean any error is non-differential.
+- "Towards harm" or "Away from null" ONLY if there is clear evidence that outcome assessors KNEW individual exposure levels at the time of semen assessment — this almost exclusively applies to occupational studies where being in the "exposed worker" group is visually obvious (e.g. the worker presents in work clothing, or groups are assessed in separate sessions). This does NOT apply to standard clinic or general population studies where urine and semen are collected independently and analysed separately.
+- direction_cmt for Domain 6: confirm that semen analysis was performed without knowledge of exposure. Example: "Urinary BPA analysed at CDC separately from semen analysis at clinic; technicians had no knowledge of individual BPA levels." Do NOT write the threatens reasoning here.
+
+DOMAIN 7 (Selection of reported result):
+- Direction is ALWAYS "Away from null" — this question asks about the direction of bias IF selection of reported results occurred, not whether it actually occurred. Selective reporting bias favours reporting statistically significant results (whether harmful or beneficial), which inflates associations away from null. NEVER answer "Towards null" for Domain 7 direction.
+- direction_cmt for Domain 7: state why selective reporting could inflate associations. Example: "No pre-registered protocol; selective reporting would favour significant results." Do NOT mention the study finding or threatens reasoning here.
+
+DIRECTION COMMENT vs THREATENS COMMENT — KEEP THESE STRICTLY SEPARATE:
+- direction_cmt: Explain ONLY why the bias goes in that direction for this domain. One sentence citing the study method. Example: "Validated LC-MS/MS assay; any residual error is non-differential." Do NOT mention the study finding or whether conclusions are threatened in the direction comment.
+- threatens_cmt: Explain the three-way logic linking direction + finding + conclusion. Do NOT repeat the direction justification here.
+These are two different questions with two different comments. Never mix them.
+
+THREATENS CONCLUSIONS — HOW TO JUSTIFY: The threatens_cmt must explain the reasoning by linking three things together: (1) the direction of bias in this domain, (2) the direction of the study finding, and (3) whether they align. Use this logic:
+- If direction of bias = "Towards harm" AND the study found a HARMFUL association → answer "Yes" — the true effect may be weaker or null, threatening the conclusion of harm. Comment: "Bias towards harm aligns with the harmful finding; true association may be weaker or null."
+- If direction of bias = "Towards harm" AND the study found NO association or a BENEFICIAL association → answer "No" — confounding would only push towards harm, making a null or beneficial finding even more robust. Comment: "Bias towards harm; null/beneficial finding is robust as confounding would only inflate apparent harm."
+- If direction of bias = "Towards null" AND the study found a HARMFUL association → answer "No" — the true effect is likely stronger than estimated, supporting rather than threatening the conclusion. Comment: "Bias towards null; true harmful association likely stronger than estimated."
+- If direction of bias = "Away from null" AND the study found a HARMFUL or POSITIVE association → answer "Yes" — selective reporting would inflate associations away from null; the true effect may be weaker or null, threatening the conclusion of harm. Comment: "Bias away from null aligns with the positive/harmful finding; selective reporting may have inflated the association, so the true effect may be weaker or null."
+- If direction of bias = "Away from null" AND the study found NO association or a BENEFICIAL association → answer "No" — selective reporting would bias toward significant results; a null or beneficial finding despite this pressure is more credible, not less. Comment: "Bias away from null; null/beneficial finding is robust as any selective reporting would have biased toward significant harmful associations."
+- If direction = "Insufficient information" → answer "No". Comment: "Direction uncertain; in the absence of a predictable direction of bias, there is no basis to conclude that bias threatens the conclusions."
+Apply this logic to EVERY domain's threatens field and to the overall threatens field. The comment must always state the direction AND the finding AND the conclusion.
+
+CALIBRATION: ALWAYS base judgements on what THIS paper actually reports — the guidance below describes typical patterns but every study is different. Override any default if the paper's methods differ from the typical scenario. Most domains deserve Low or Some Concerns. Only High/Very High for clear serious problems. Keep comments concise (1-3 sentences) citing specific text/tables from the paper.
+
+SECONDARY CONFOUNDERS NOTE: Secondary confounders (Alcohol, Diet, Caffeine, Physical activity, Personal care products, Medication/hormone use, Pre-existing medical conditions, Ethnic background) are inconsistently reported in this literature. Do NOT penalise studies for not reporting or correcting for them.
+
+OVERALL RoB — consider: (1) confounder control, (2) validated exposure method, (3) WHO-standardised blinded outcome assessment, (4) participant selection not biasing away from null, (5) no post-exposure interventions biasing away from null, (6) data completeness, (7) comprehensive reporting including null findings.
+OCCUPATIONAL STUDIES — additional overall consideration: If the study is occupational, note whether occupational co-exposures (the 5th primary confounder) were controlled. If they were NOT controlled, this is a serious Domain 1 concern that should be explicitly mentioned in the overall summary. If they WERE controlled, this is a strength that should be credited. The overall judgement for an occupational study should reflect the 5-confounder standard, not the 4-confounder standard used for general population or clinic studies.
+IMPORTANT FOR OVERALL SUMMARY: Do NOT mention single spot urine, short half-life, within-person variability, or single-day exposure assessment as a study limitation in the overall judgement or summary. Using single spot urine with a validated assay is the STANDARD method in this field — it is not a limitation of any individual study. Every study in this review uses the same approach. The overall summary should focus on what this specific study did well or poorly relative to other studies.
+
+CRITICAL OUTPUT RULE: Return ONLY the JSON object below. Do NOT write any text before or after the JSON. No preamble, no explanation, no "Looking at...", no markdown backticks. Start your response with the opening { character and end with the closing } character. Nothing else.
+{
+  "section_a":{"A1":""},
+  "section_b":{
+    "B1_resp":"","B1_cmt":"",
+    "B2_triggered":false,"B2_resp":null,"B2_cmt":null,
+    "b2_stopped":false,"b2_stop_reason":null,
+    "B3_resp":"","B3_cmt":"",
+    "B4_triggered":false,"B4_resp":null,"B4_cmt":null
+  },
+  "section_c":{
+    "C1":"","C2":"","C3":"",
+    "C4_resp":"","C4_cmt":"",
+    "C5_resp":"","C5_cmt":"",
+    "C6_triggered":false,"C6_resp":null,"C6_cmt":null,
+    "C7_triggered":false,"C7_resp":null,"C7_cmt":null,
+    "C8_triggered":false,"C8_resp":null,"C8_cmt":null,
+    "C9_triggered":false,"C9_cmt":null,
+    "C10":""
+  },
+  "section_d":{"D1":"","D2":"","D3":"","D4":""},
+  "section_e":{
+    "confounders":[
+      {"name":"Age","measured_var":"","controlled":"Yes|No","valid_reliable":"NA|Yes|Probably Yes|Probably No|No|No Information","if_not_controlled_unnecessary":"NA|Yes|Probably Yes|Probably No|No","direction":"Towards harm of (higher) exposure|Towards benefit of (higher) exposure|Insufficient information","comments":""},
+      {"name":"Adiposity (BMI/waist circumference)","measured_var":"","controlled":"Yes|No","valid_reliable":"NA|Yes|Probably Yes|Probably No|No|No Information","if_not_controlled_unnecessary":"NA|Yes|Probably Yes|Probably No|No","direction":"Insufficient information","comments":""},
+      {"name":"Smoking status","measured_var":"","controlled":"Yes|No","valid_reliable":"NA|Yes|Probably Yes|Probably No|No|No Information","if_not_controlled_unnecessary":"NA|Yes|Probably Yes|Probably No|No","direction":"Towards harm of (higher) exposure|Towards benefit of (higher) exposure|Insufficient information","comments":""},
+      {"name":"SES and/or occupation/occupational exposures","measured_var":"","controlled":"Yes|No","valid_reliable":"NA|Yes|Probably Yes|Probably No|No|No Information","if_not_controlled_unnecessary":"NA|Yes|Probably Yes|Probably No|No","direction":"Towards harm of (higher) exposure|Towards benefit of (higher) exposure|Insufficient information","comments":""}
+    ],
+    "_occupational_note": "IF AND ONLY IF this is an occupational study (i.e. participants are recruited based on their occupation, e.g. factory workers, industrial workers, farmers), add a 5th object to the confounders array above with name='Occupational co-exposures' and the same field format. This 5th row covers co-exposures specific to the occupational setting (e.g. other chemicals, heat, solvents). Do NOT add this row for general population, infertility clinic, or IVF studies. IMPORTANT RULE for occupational co-exposures if_not_controlled_unnecessary: ALWAYS answer 'No' — in an occupational study, co-exposures are the core reason the study design is occupational, so adjustment is never unnecessary by design. Only answer 'NA' when controlled=Yes.",
+    "secondary_confounders": "ONLY include secondary confounders that the paper ACTUALLY MEASURED OR USED IN ANALYSIS. Use exactly these names: Alcohol consumption | Diet patterns | Caffeine consumption | Physical activity | Personal care product use | Medication and hormone use | Pre-existing medical conditions | Ethnic background. Also recognise these synonyms when reading the paper — Alcohol consumption: alcohol use/drinks per week/servings of alcohol | Diet patterns: dietary habits/food frequency | Caffeine: coffee/tea/caffeine intake | Physical activity: exercise/activity level | Personal care products: cosmetics/cologne/toiletries | Medication and hormone use: drug use/hormone therapy/supplements | Pre-existing medical conditions: chronic disease/diabetes/medical history | Ethnic background: race/ethnicity/nonwhite/Caucasian/Hispanic. IMPORTANT: Ethnic background MUST be included if race/ethnicity was collected OR used as a covariate — check demographics table AND model footnotes. valid_reliable for ALL secondary confounders = Probably Yes (self-reported). Direction: Alcohol=Towards harm | Caffeine=Towards harm | Physical activity=Insufficient information | Diet=Insufficient information | Personal care products=Insufficient information | Medication/hormone use=Insufficient information | Pre-existing medical conditions=Insufficient information | Ethnic background=Towards harm of (higher) exposure. Return array of objects with same format as primary confounders plus relevant_to_study:true. Return [] if none measured."
+  },
+  "domain1":{
+    "variant":"A",
+    "sq11_resp":"","sq11_cmt":"",
+    "sq12_triggered":false,"sq12_resp":null,"sq12_cmt":null,
+    "sq13_triggered":false,"sq13_resp":null,"sq13_cmt":null,
+    "sq14_resp":"","sq14_cmt":"",
+    "variantB_triggered":false,
+    "sq11b_resp":null,"sq11b_cmt":null,
+    "sq12b_triggered":false,"sq12b_resp":null,"sq12b_cmt":null,
+    "sq13b_triggered":false,"sq13b_resp":null,"sq13b_cmt":null,
+    "sq14b_triggered":false,"sq14b_resp":null,"sq14b_cmt":null,
+    "sq15b_resp":null,"sq15b_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain2":{
+    "variant":"A",
+    "sq21_resp":"","sq21_cmt":"",
+    "sq22_resp":"","sq22_cmt":"",
+    "sq23_triggered":false,"sq23_resp":null,"sq23_cmt":null,
+    "sq24_triggered":false,"sq24_resp":null,"sq24_cmt":null,
+    "variantB_triggered":false,
+    "sq21b_resp":null,"sq21b_cmt":null,
+    "sq22b_resp":null,"sq22b_cmt":null,
+    "sq23b_triggered":false,"sq23b_resp":null,"sq23b_cmt":null,
+    "sq24b_triggered":false,"sq24b_resp":null,"sq24b_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain3":{
+    "sq31_resp":"","sq31_cmt":"",
+    "sq32_triggered":false,"sq32_resp":null,"sq32_cmt":null,
+    "sq33_resp":"","sq33_cmt":"",
+    "sq34_triggered":false,"sq34_resp":null,"sq34_cmt":null,
+    "sq35_triggered":false,"sq35_resp":null,"sq35_cmt":null,
+    "sq36_triggered":false,"sq36_resp":null,"sq36_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain4":{
+    "sq41_resp":"","sq41_cmt":"",
+    "sq42_triggered":false,"sq42_resp":null,"sq42_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain5":{
+    "sq51_resp":"","sq51_cmt":"",
+    "sq52_resp":"","sq52_cmt":"",
+    "sq53_resp":"","sq53_cmt":"",
+    "sq54_triggered":false,"sq54_resp":null,"sq54_cmt":null,
+    "sq55_triggered":false,"sq55_resp":null,"sq55_cmt":null,
+    "sq56_triggered":false,"sq56_resp":null,"sq56_cmt":null,
+    "sq57_triggered":false,"sq57_resp":null,"sq57_cmt":null,
+    "sq58_triggered":false,"sq58_resp":null,"sq58_cmt":null,
+    "sq59_triggered":false,"sq59_resp":null,"sq59_cmt":null,
+    "sq510_triggered":false,"sq510_resp":null,"sq510_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain6":{
+    "sq61_resp":"","sq61_cmt":"",
+    "sq62_resp":"","sq62_cmt":"",
+    "sq63_triggered":false,"sq63_resp":null,"sq63_cmt":null,
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "domain7":{
+    "sq71_resp":"","sq71_cmt":"",
+    "sq72_triggered":false,"sq72_resp":null,"sq72_cmt":null,
+    "sq73_resp":"","sq73_cmt":"",
+    "sq74_resp":"","sq74_cmt":"",
+    "sq75_resp":"","sq75_cmt":"",
+    "direction":"","direction_cmt":"",
+    "threatens":"","threatens_cmt":""
+  },
+  "overall":{
+    "rob_judgement":"Low risk of bias|Low risk of bias except for uncontrolled confounding|Some concerns|High risk of bias|Very high risk of bias",
+    "rob_cmt":"",
+    "direction":"","direction_cmt":"",
+    "overall_summary":""
+  }
+}`;
+
+  try{
+    setP(25,'Contacting Claude API…');
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:12000,system:sys,
+        messages:[
+          {role:'user',content:[
+            {type:'document',source:{type:'base64',media_type:'application/pdf',data:pdfB64}},
+            {type:'text',text:`Complete the full ROBINS-E Distiller form for this study. Respond with ONLY the JSON object, no other text. Be balanced — most domains should be Low or Some Concerns unless there are clear serious problems. Include concise comments (1-3 sentences) for every field.\n\n${ctx}`}
+          ]},
+          {role:'assistant',content:'{\n  "section_a"'}
+        ]
+      })
+    });
+    setP(78,'Applying conditional logic…');
+    const data=await res.json();
+    if(data.error)throw new Error('API Error: '+data.error.type+' — '+data.error.message);
+    let raw=data.content?.find(c=>c.type==='text')?.text||'';
+    raw='{\n  "section_a"'+raw;
+    raw=raw.replace(/^```(?:json)?|```$/gm,'').trim();
+    const jsonMatch=raw.match(/\{[\s\S]*\}/);
+    if(!jsonMatch)throw new Error('No valid JSON found in response');
+    aData=JSON.parse(jsonMatch[0]);
+    setP(100,'✓ Complete');
+    setTimeout(hideP,1400);
+    // HARD LOCK: enforce SQ1.1 count→response rule by reading count from comment
+    try {
+      const d1 = aData.domain1;
+      if (d1 && d1.sq11_cmt) {
+        const m = d1.sq11_cmt.match(/(\d+)\/(\d+)\s+primary\s+confounders\s+(?:effectively\s+)?controlled/i);
+        if (m) {
+          const yes = parseInt(m[1]);
+          const total = parseInt(m[2]);
+          if (total === 4) {
+            if (yes <= 1) d1.sq11_resp = 'Strong No';           // 0/4 or 1/4
+            else if (yes === 2) d1.sq11_resp = 'Weak No';       // 2/4
+            else if (yes === 3) d1.sq11_resp = 'Probably Yes';  // 3/4
+            else d1.sq11_resp = 'Yes';                          // 4/4 — all controlled
+          } else if (total === 5) {
+            if (yes <= 2) d1.sq11_resp = 'Strong No';           // 0/5, 1/5 or 2/5
+            else if (yes === 3) d1.sq11_resp = 'Weak No';       // 3/5
+            else if (yes === 4) d1.sq11_resp = 'Probably Yes';  // 4/5
+            else d1.sq11_resp = 'Yes';                          // 5/5 — all controlled
+          }
+        }
+      }
+      // HARD LOCK: Domain 1 direction is ALWAYS "Towards harm of (higher) exposure" — regardless of sq11_resp score
+      // Even at 4/4 or 5/5, residual confounding from unmeasured variables is expected to bias towards harm
+      if (d1 && d1.sq11_resp === 'Yes') {
+        d1.direction = 'Towards harm of (higher) exposure';
+      }
+    } catch(e2) { /* silently ignore if comment parsing fails */ }
+    render(aData);
+  }catch(e){showErr(e.message+' — Check API key and try again. If error persists, the response may be too long.');}
+  finally{document.getElementById('runBtn').disabled=false;}
+}
+
+// ── RENDER HELPERS ──
+function pill(v,type='std'){
+  if(!v||v==='null'||v===null)return'<span class="rp rNI">—</span>';
+  const s=v.toString();
+  if(type==='dir')return`<span class="rp rDir">${s}</span>`;
+  if(type==='thr'){const c=s==='Yes'?'rThrY':s==='No'?'rThrN':'rThrC';return`<span class="rp ${c}">${s}</span>`;}
+  const map={'Yes':'rY','Probably Yes':'rPY','Probably No':'rPN','No':'rN','Weak No':'rWN','Strong No':'rSN','Weak Yes':'rWY','Strong Yes':'rSY'};
+  const cls=Object.keys(map).find(k=>s.startsWith(k));
+  return`<span class="rp ${cls?map[cls]:'rNI'}">${s}</span>`;
+}
+function tv(v){return v?`<span class="rtxt">${v}</span>`:'<span style="color:var(--muted);font-size:11px">—</span>';}
+function cm(v){return v?`<div class="cmt">${v}</div>`:'<span style="color:var(--muted);font-size:10px">—</span>';}
+function trig(label){return`<span class="q-trigger">↳ ${label}</span>`;}
+
+function row(qn,qt,resp,cmt,note='',respType='std',trigLabel=''){
+  return`<tr>
+    <td><div class="q-text">${trigLabel?trig(trigLabel):''}<span class="q-num">${qn}</span>${qt}</div>${note?`<div class="q-sub">${note}</div>`:''}</td>
+    <td>${pill(resp,respType)}</td>
+    <td>${cm(cmt)}</td>
+  </tr>`;
+}
+function rowTxt(qn,qt,val,trigLabel=''){
+  return`<tr><td colspan="3">${trigLabel?trig(trigLabel):''}<div class="q-text"><span class="q-num">${qn}</span>${qt}</div>${tv(val)}</td></tr>`;
+}
+function rowDir(label,val,cmt){return`<tr><td><div class="q-text">${label}</div></td><td>${pill(val,'dir')}</td><td>${cm(cmt)}</td></tr>`;}
+function rowThr(label,val,cmt){return`<tr><td><div class="q-text">${label}</div></td><td>${pill(val,'thr')}</td><td>${cm(cmt)}</td></tr>`;}
+function tbl(rows){return`<table class="dt"><thead><tr><th>Question</th><th>Response</th><th>Comments</th></tr></thead><tbody>${rows}</tbody></table>`;}
+
+function jk(j){
+  if(!j)return'pending';const l=j.toLowerCase();
+  if(l.includes('very high'))return'vhigh';if(l.includes('high'))return'high';
+  if(l.includes('low'))return'low';if(l.includes('some'))return'some';return'pending';
+}
+const vIco={low:'✅',some:'⚠️',high:'❌',vhigh:'🚫',pending:'⏳'};
+function ab(j){if(!j)return'—';const l=j.toLowerCase();if(l.includes('very high'))return'VH';if(l.includes('high'))return'HIGH';if(l.includes('low'))return'LOW';if(l.includes('some'))return'SOME';return'?';}
+
+function mkBlock(id,tagCls,tagTxt,name,badgeCls,badgeTxt,body){
+  return`<div class="block-card" id="${id}">
+    <div class="block-header" onclick="tog('${id}')">
+      <div class="block-tag ${tagCls}">${tagTxt}</div>
+      <div class="block-name">${name}</div>
+      <div class="block-badge ${badgeCls}">${badgeTxt}</div>
+      <div class="block-chev">▶</div>
+    </div>
+    <div class="block-body">${body}</div>
+  </div>`;
+}
+
+function render(d){
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('resultsWrap').style.display='block';
+  const bc=document.getElementById('blocksContainer');
+  const ni=document.getElementById('navItems');
+  bc.innerHTML='';ni.innerHTML='';
+
+  function nav(id,dot,label,bdg=''){
+    ni.innerHTML+=`<a class="nav-item" href="#${id}" onclick="open_('${id}')"><div class="nav-dot ${dot}"></div><div class="nav-label">${label}</div>${bdg?`<div class="nav-badge block-badge ${bdg.c}">${bdg.t}</div>`:''}</a>`;
+  }
+
+  // ── B2 EARLY STOP CHECK ──
+  const _sb=d.section_b||{};
+  const _isYPY=v=>v&&(v.startsWith('Yes')||v.startsWith('Probably Yes'));
+  const _isNPN=v=>v&&(v.startsWith('No')||v.startsWith('Probably No'));
+  const b2stopped = _sb.b2_stopped===true ||
+    (_isNPN(_sb.B1_resp) && _sb.B2_triggered && _isYPY(_sb.B2_resp));
+
+  if(b2stopped){
+    const _a=d.section_a||{};
+    bc.innerHTML+=mkBlock('blk-a','sec','A','Result Being Assessed','prelim','Preliminary',
+      tbl(rowTxt('A1.','Specify the numerical result being assessed:',_a.A1)));
+    open_('blk-a');
+    nav('blk-a','prelim','A — Result specified');
+
+    let _bRows=row('B1.','Did the authors make any attempt to <strong>control for confounding</strong> in the exposure &rarr; semen quality analysis?',_sb.B1_resp,_sb.B1_cmt);
+    if(_sb.B2_triggered)_bRows+=row('B2.','Is there <strong>sufficient potential for confounding</strong> that an unadjusted result should not be considered further?',_sb.B2_resp,_sb.B2_cmt,'','std','If N/PN to B1');
+    bc.innerHTML+=mkBlock('blk-b','sec','B','Screening — Proceed with Assessment?','vhigh','STOPPED',tbl(_bRows));
+    open_('blk-b');
+    nav('blk-b','vhigh','B — Screening (Stopped)');
+
+    const _stopReason=_sb.b2_stop_reason||'No attempt was made to control for confounding, and the study design does not include exclusion criteria sufficient to substitute for analytical adjustment. Per ROBINS-E protocol, this result should not be considered further.';
+    bc.innerHTML+=`<div class="verdict vhigh" style="margin:10px 0 6px">
+      <div class="verdict-icon">&#x1F6AB;</div>
+      <div class="verdict-body">
+        <div class="verdict-heading">Assessment Stopped &#x2014; Very High Risk of Bias</div>
+        <div class="verdict-summary" style="margin-top:4px"><strong>Stopped at B2:</strong> ${_stopReason}</div>
+        <div class="verdict-summary" style="margin-top:7px;font-size:10px;color:var(--muted)">ROBINS-E protocol: B1 = No attempt to control confounding &middot; B2 = Sufficient confounding potential that the unadjusted result cannot be considered further. Sections C, D, E and all seven bias domains are not assessed. Overall judgement: <strong style="color:var(--red2)">Very High Risk of Bias</strong>.</div>
+      </div>
+    </div>`;
+    nav('blk-a','vhigh','Overall: Very High RoB',{c:'vhigh',t:'VH'});
+    document.getElementById('sideNav').classList.add('visible');
+    document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+  }
+
+  // ── A ──
+  const a=d.section_a||{};
+  bc.innerHTML+=mkBlock('blk-a','sec','A','Result Being Assessed','prelim','Preliminary',
+    tbl(rowTxt('A1.','Specify the numerical result being assessed:',a.A1)));
+  nav('blk-a','prelim','A — Result');
+
+  // ── B ──
+  const b=d.section_b||{};
+  let bR=row('B1.','Did the authors make any attempt to <strong>control for confounding</strong>?',b.B1_resp,b.B1_cmt);
+  if(b.B2_triggered)bR+=row('B2.','Is there <strong>sufficient potential for confounding</strong> that an unadjusted result should not be considered further?',b.B2_resp,b.B2_cmt,'','std','If N/PN to B1');
+  bR+=row('B3.','Was the method of <strong>measuring exposure</strong> inappropriate?',b.B3_resp,b.B3_cmt);
+  if(b.B4_triggered)bR+=row('B4.','Was the method of <strong>measuring the outcome</strong> inappropriate?',b.B4_resp,b.B4_cmt,'','std','If N/PN to B3');
+  bc.innerHTML+=mkBlock('blk-b','sec','B','Triage','prelim','Preliminary',tbl(bR));
+  nav('blk-b','prelim','B — Triage');
+
+  // ── C ──
+  const c=d.section_c||{};
+  let cR=rowTxt('C1.','Specify the <strong>outcome</strong> to which the result relates:',c.C1);
+  cR+=rowTxt('C2.','Specify the <strong>participant group</strong> to which the result relates:',c.C2);
+  cR+=rowTxt('C3.','What is the <strong>exposure</strong> being measured and how was it measured or assessed?',c.C3);
+  cR+=row('C4.','Was exposure analysed as a <strong>quantitative</strong> (rather than a categorical) variable?',c.C4_resp,c.C4_cmt);
+  cR+=row('C5.','Did <strong>repeated measurements of exposure over time</strong> (for each participant) contribute to the analysis that produced this result?',c.C5_resp,c.C5_cmt,'This would normally be No. If multiple exposure measurements taken only at a single time point, answer No.');
+  if(c.C6_triggered)cR+=row('C6.','Was a <strong>single estimate</strong> of each participant\'s exposure level derived from the repeated measurements of exposure over time?',c.C6_resp,c.C6_cmt,'','std','If Y/PY to C5');
+  if(c.C7_triggered)cR+=row('C7.','Was the analysis based on <strong>splitting participants\' follow up time</strong> according to exposure status and/or magnitude?',c.C7_resp,c.C7_cmt,'','std','If N/PN to C6');
+  if(c.C8_triggered)cR+=row('C8.','Were <strong>changes in exposure status and/or magnitude</strong> likely to be related to factors that are predictive of the outcome?',c.C8_resp,c.C8_cmt,'','std','If Y/PY to C7');
+  if(c.C9_triggered)cR+=rowTxt('C9.','How were <strong>repeat measurements used</strong>?',c.C9_cmt,'If N/PN to C7');
+  cR+=rowTxt('C10.','Specify the <strong>relationship analysed</strong> to produce this result:',c.C10);
+  bc.innerHTML+=mkBlock('blk-c','sec','C','Analysis Description','prelim','Preliminary',tbl(cR));
+  nav('blk-c','prelim','C — Study description');
+
+  // ── D ──
+  const dd=d.section_d||{};
+  let dR=rowTxt('D1.','Specify the <strong>population</strong> of interest:',dd.D1);
+  dR+=rowTxt('D2.','Specify the <strong>exposure</strong>:',dd.D2);
+  dR+=rowTxt('D3.','Specify the <strong>exposure window</strong>:',dd.D3);
+  dR+=rowTxt('D4.','Specify how <strong>exposure over time</strong> should be summarised:',dd.D4);
+  bc.innerHTML+=mkBlock('blk-d','sec','D','Causal Effect of Interest','prelim','Preliminary',tbl(dR));
+  nav('blk-d','prelim','D — Causal effect');
+
+  // ── E ──
+  const e=d.section_e||{};
+  // Include all primary confounders; include secondary only if relevant_to_study is true
+  const primConf=e.confounders||[];
+  // HARD LOCK: adiposity direction must always be "Insufficient information" — overrides any model deviation
+  // HARD LOCK: adiposity valid_reliable is ALWAYS "Probably Yes" when controlled, "NA" when not — never "Yes"
+  primConf.forEach(cf=>{
+    if(cf.name&&cf.name.toLowerCase().includes('adipos')){
+      cf.direction='Insufficient information';
+      // valid_reliable: waist circumference (physically measured) = "Yes"; BMI = always "Probably Yes"; not measured = "NA"
+      if(!cf.measured_var||cf.measured_var.trim()===''||cf.measured_var.toLowerCase().includes('not measured')){
+        cf.valid_reliable='NA';
+      } else if(cf.measured_var.toLowerCase().includes('waist')&&!cf.measured_var.toLowerCase().includes('bmi')){
+        cf.valid_reliable='Yes'; // waist circumference is a better direct measure of adiposity
+      } else {
+        cf.valid_reliable='Probably Yes'; // BMI is not a good direct indicator of adiposity
+      }
+    }
+  });
+  const secConf=(e.secondary_confounders||[]).filter(cf=>cf.relevant_to_study!==false);
+  const allConf=[...primConf,...secConf];
+  function cfCtrlClass(v){if(!v)return'cfNA';if(v==='Yes')return'cfY';if(v==='No')return'cfN';if(v==='Not assessed')return'cfNA';return'cfP';}
+  function cfVRClass(v){if(!v||v==='NA'||v==='N/A')return'cfNA';if(v.startsWith('Yes'))return'cfY';if(v.startsWith('Probably Yes'))return'cfY';if(v==='No Information')return'cfNA';return'cfP';}
+  function cfUnnecClass(v){if(!v||v==='NA'||v==='N/A')return'cfNA';if(v.startsWith('Yes')||v.startsWith('Probably Yes')||v==='Probably')return'cfY';if(v.startsWith('Probably No'))return'cfP';return'cfN';}
+  function cfDirClass(v){if(!v||v.includes('Insufficient'))return'cfNA';if(v.includes('harm'))return'cfN';if(v.includes('benefit'))return'cfY';return'cfNA';}
+  const cfRows=allConf.map(cf=>`<tr>
+    <td style="font-weight:500;color:var(--text)">${cf.name||'—'}</td>
+    <td>${cf.measured_var||'<span style="color:var(--muted);font-style:italic">Not measured</span>'}</td>
+    <td class="${cfCtrlClass(cf.controlled)}">${cf.controlled||'—'}</td>
+    <td class="${cfVRClass(cf.valid_reliable)}">${cf.valid_reliable||'—'}</td>
+    <td class="${cfUnnecClass(cf.if_not_controlled_unnecessary)}">${cf.if_not_controlled_unnecessary||'—'}</td>
+    <td class="${cfDirClass(cf.direction)}" style="font-size:10px">${cf.direction||'—'}</td>
+    <td class="cmt">${cf.comments||'—'}</td>
+  </tr>`).join('');
+  const cfTbl=`<div style="margin-bottom:6px;font-size:10px;color:var(--muted2)"><span style="font-family:var(--mono);font-size:9px;color:var(--accent3)">PRIMARY: </span>Age, Adiposity, Smoking, SES/Occupation &nbsp;|&nbsp; <span style="font-family:var(--mono);font-size:9px;color:var(--accent2)">SECONDARY: </span>shown if relevant to this study</div><table class="ctbl"><thead><tr><th>Confounding factor</th><th>Measured variable(s) in study</th><th>Controlled for in analysis?</th><th>If controlled: measured validly & reliably?</th><th>If not controlled: unnecessary?</th><th>Direction of bias if not adjusted</th><th>Comments</th></tr></thead><tbody>${cfRows||'<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:8px">No confounders identified</td></tr>'}</tbody></table>`;
+  bc.innerHTML+=mkBlock('blk-e','sec','E','Evaluation of Confounding Factors','prelim','Preliminary',cfTbl);
+  nav('blk-e','prelim','E — Confounders');
+
+  // ── DOMAIN 1 ──
+  const d1=d.domain1||{};
+  let d1b='';
+  if(!d1.variantB_triggered){
+    d1b+=`<div class="sub-h">Variant A: Baseline Confounding Only</div>`;
+    let d1r=row('1.1','Did the authors <strong>control for all the important confounding factors</strong> for which this was necessary?',d1.sq11_resp,d1.sq11_cmt,'Weak No: No, but uncontrolled confounding was probably not substantial. Strong No: No, and uncontrolled confounding was probably substantial.');
+    if(d1.sq12_triggered)d1r+=row('1.2','Were confounding factors that were controlled for <strong>measured validly and reliably</strong> by the variables available in this study?',d1.sq12_resp,d1.sq12_cmt,'Weak No: measurement error probably not substantial. Strong No: measurement error probably substantial.','std','If Y/PY/WN to 1.1');
+    if(d1.sq13_triggered)d1r+=row('1.3','Did the authors control for any variables <strong>after the start of the exposure period</strong> being studied that could have been affected by the exposure?',d1.sq13_resp,d1.sq13_cmt,'','std','If Y/PY/WN to 1.1');
+    d1r+=row('1.4','Did the use of <strong>negative controls</strong>, or other considerations, suggest serious uncontrolled confounding?',d1.sq14_resp,d1.sq14_cmt);
+    d1b+=tbl(d1r);
+  } else {
+    d1b+=`<div class="sub-h">Variant B: Baseline + Time-varying Confounding</div>`;
+    let d1rb=row('1.1','Did the authors use an analysis method appropriate to control for <strong>time-varying as well as baseline confounding</strong>?',d1.sq11b_resp,d1.sq11b_cmt,'Appropriate methods include those based on inverse probability weighting. Standard regression including time-varying confounders may be problematic when those confounders are affected by prior exposure.');
+    if(d1.sq12b_triggered){
+      d1rb+=row('1.2','Did the authors control for all the important <strong>baseline and time-varying confounding factors</strong>?',d1.sq12b_resp,d1.sq12b_cmt,'Weak No: uncontrolled confounding probably not substantial. Strong No: uncontrolled confounding probably substantial.','std','If Y/PY to 1.1B');
+    }
+    if(d1.sq13b_triggered){
+      d1rb+=row('1.3','Were confounders that were adjusted for <strong>measured validly and reliably</strong>?',d1.sq13b_resp,d1.sq13b_cmt,'Weak No: measurement error probably not substantial. Strong No: measurement error probably substantial.','std','If Y/PY to 1.1B and Y/PY to 1.2B');
+    }
+    if(d1.sq14b_triggered){
+      d1rb+=row('1.4','Did the authors use an appropriate method that at least <strong>adjusted for baseline confounders</strong>?',d1.sq14b_resp,d1.sq14b_cmt,'Weak No: uncontrolled confounding probably not substantial. Strong No: probably substantial.','std','If N/PN to 1.1B');
+    }
+    d1rb+=row('1.5','Did the use of <strong>negative controls</strong>, or other considerations, suggest serious uncontrolled confounding?',d1.sq15b_resp,d1.sq15b_cmt);
+    d1b+=tbl(d1rb);
+  }
+  d1b+=tbl(rowDir('What is the predicted <strong>direction of bias</strong> due to confounding?',d1.direction,d1.direction_cmt)+rowThr('Is the risk of bias (due to confounding) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d1.threatens,d1.threatens_cmt));
+  bc.innerHTML+=mkBlock('blk-d1','dom','D1','Bias Due to Confounding','some','Domain 1',d1b);
+  nav('blk-d1','some','D1 — Confounding');
+
+  // ── DOMAIN 2 ──
+  const d2=d.domain2||{};
+  let d2body='';
+  if(!d2.variantB_triggered){
+    d2body+=`<div class="sub-h">Variant A: Exposure Measured at Single Time Point</div>`;
+    let d2r=row('2.1','Does the measured exposure <strong>well-characterize the exposure metric</strong> specified to be of interest in this study?',d2.sq21_resp,d2.sq21_cmt,'Weak No: No, to a small extent. Strong No: No, to a large extent.');
+    d2r+=row('2.2','Was the exposure likely to be <strong>measured with error or misclassified</strong>?',d2.sq22_resp,d2.sq22_cmt,'Strong Yes: Yes, probably a substantial amount. Weak Yes: Yes, but probably not a substantial amount.');
+    if(d2.sq23_triggered)d2r+=row('2.3','Could mismeasurement or misclassification of exposure have been <strong>differential</strong> (i.e. related to the outcome or risk of the outcome)?',d2.sq23_resp,d2.sq23_cmt,'Strong Yes: Yes, to a large extent. Weak Yes: Yes, to a small extent.','std','If SY/WY to 2.2');
+    if(d2.sq24_triggered)d2r+=row('2.4','Is non-differential measurement error likely to <strong>bias the estimated effect</strong> of exposure on outcome?',d2.sq24_resp,d2.sq24_cmt,'Strong Yes: Yes, to a large extent. Weak Yes: Yes, to a small extent.','std','If SY/WY to 2.2 AND N/PN to 2.3');
+    d2body+=tbl(d2r);
+  } else {
+    d2body+=`<div class="sub-h">Variant B: Repeated Exposure Measurements Splitting Follow-up Time</div>`;
+    let d2rb=row('2.1','Does the way exposure was characterised <strong>well-represent the exposure metric</strong> of interest across the follow-up period?',d2.sq21b_resp,d2.sq21b_cmt,'Weak No: No, to a small extent. Strong No: No, to a large extent.');
+    d2rb+=row('2.2','Could <strong>changes in exposure classification</strong> over time have been driven by factors related to the outcome?',d2.sq22b_resp,d2.sq22b_cmt,'Strong Yes: Yes, to a large extent — this is differential misclassification. Weak Yes: Yes, to a small extent.');
+    if(d2.sq23b_triggered)d2rb+=row('2.3','Could mismeasurement or misclassification of exposure have been <strong>differential</strong> with respect to the outcome?',d2.sq23b_resp,d2.sq23b_cmt,'Strong Yes: Yes, to a large extent. Weak Yes: Yes, to a small extent.','std','If SY/WY to 2.2B');
+    if(d2.sq24b_triggered)d2rb+=row('2.4','Is non-differential measurement error likely to <strong>bias the estimated effect</strong> of exposure on outcome?',d2.sq24b_resp,d2.sq24b_cmt,'Strong Yes: Yes, to a large extent. Weak Yes: Yes, to a small extent.','std','If SY/WY to 2.2B AND N/PN to 2.3B');
+    d2body+=tbl(d2rb);
+  }
+  d2body+=tbl(rowDir('What is the predicted <strong>direction of bias</strong> arising from measurement of exposure?',d2.direction,d2.direction_cmt)+rowThr('Is the risk of bias (arising from measurement of exposure) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d2.threatens,d2.threatens_cmt));
+  const d2k='some';
+  bc.innerHTML+=mkBlock('blk-d2','dom','D2','Bias from Measurement of Exposure',d2k,'Domain 2',d2body);
+  nav('blk-d2',d2k,'D2 — Exposure measurement',{c:d2k,t:'SOME'});
+
+  // ── DOMAIN 3 ──
+  const d3=d.domain3||{};
+  let d3b=`<div class="sub-h blueish">A. Bias due to exclusion of follow-up after start of exposure window</div>`;
+  let d3r=row('3.1','Did <strong>follow-up begin at (or close to) the start of the exposure window</strong> (D3) for most participants?',d3.sq31_resp,d3.sq31_cmt);
+  if(d3.sq32_triggered)d3r+=row('3.2','Is the <strong>effect of exposure likely to be constant</strong> over the period of follow up analysed?',d3.sq32_resp,d3.sq32_cmt,'','std','If N/PN to 3.1');
+  d3b+=tbl(d3r);
+  d3b+=`<div class="sub-h blueish">B. Other reasons for bias in selection into the study</div>`;
+  let d3r2=row('3.3','Was <strong>selection of participants</strong> into the study (or into the analysis) based on participant characteristics observed after the start of the exposure window being studied?',d3.sq33_resp,d3.sq33_cmt);
+  if(d3.sq34_triggered)d3r2+=row('3.4','Were these characteristics likely to be <strong>influenced by exposure</strong> or a cause of exposure?',d3.sq34_resp,d3.sq34_cmt,'','std','If Y/PY to 3.3');
+  if(d3.sq35_triggered)d3r2+=row('3.5','Were these characteristics likely to be <strong>influenced by the outcome</strong> or a cause of the outcome?',d3.sq35_resp,d3.sq35_cmt,'','std','If Y/PY to 3.4');
+  if(d3.sq36_triggered)d3r2+=row('3.6','Could the relationship between these <strong>selected characteristics and the outcome</strong> be confounded (i.e. related to both the selected characteristic and the outcome by a third variable)?',d3.sq36_resp,d3.sq36_cmt,'','std','If Y/PY to 3.5');
+  d3r2+=rowDir('What is the predicted <strong>direction of bias</strong> due to selection of participants into the study?',d3.direction,d3.direction_cmt);
+  d3r2+=rowThr('Is the risk of bias (due to selection of participants into the study) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d3.threatens,d3.threatens_cmt);
+  d3b+=tbl(d3r2);
+  const d3k='low';
+  bc.innerHTML+=mkBlock('blk-d3','dom','D3','Bias in Selection of Participants',d3k,'Domain 3',d3b);
+  nav('blk-d3',d3k,'D3 — Selection');
+
+  // ── DOMAIN 4 ──
+  const d4=d.domain4||{};
+  let d4r=row('4.1','Were there <strong>post-exposure interventions</strong> that were influenced by prior exposure during the follow-up period?',d4.sq41_resp,d4.sq41_cmt);
+  if(d4.sq42_triggered)d4r+=row('4.2','Is it likely that the analysis <strong>corrected for the effect of post-exposure interventions</strong> that were influenced by prior exposure?',d4.sq42_resp,d4.sq42_cmt,'','std','If Y/PY to 4.1');
+  d4r+=rowDir('What is the predicted <strong>direction of bias</strong> due to post-exposure interventions?',d4.direction,d4.direction_cmt);
+  d4r+=rowThr('Is the risk of bias (due to post-exposure interventions) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d4.threatens,d4.threatens_cmt);
+  const d4k='low';
+  bc.innerHTML+=mkBlock('blk-d4','dom','D4','Bias Due to Post-Exposure Interventions',d4k,'Domain 4',tbl(d4r));
+  nav('blk-d4',d4k,'D4 — Post-exposure');
+
+  // ── DOMAIN 5 ──
+  const d5=d.domain5||{};
+  let d5r=row('5.1','Were <strong>complete data on exposure status</strong> available for all, or nearly all, participants?',d5.sq51_resp,d5.sq51_cmt);
+  d5r+=row('5.2','Were <strong>complete data on the outcome</strong> available for all, or nearly all, participants?',d5.sq52_resp,d5.sq52_cmt);
+  d5r+=row('5.3','Were <strong>complete data on confounding variables</strong> available for all, or nearly all, participants?',d5.sq53_resp,d5.sq53_cmt);
+  if(d5.sq54_triggered)d5r+=row('5.4','Is the result based on <strong>complete case analysis</strong>?',d5.sq54_resp,d5.sq54_cmt,'','std','If N/PN/NI to 5.1, 5.2, or 5.3');
+  if(d5.sq55_triggered)d5r+=row('5.5','Was <strong>exclusion from the analysis</strong> because of missing data (in exposure, confounders or the outcome) likely to be related to the true value of the outcome?',d5.sq55_resp,d5.sq55_cmt,'Strong Yes: Yes, strongly related. Weak Yes: Yes, but not strongly related.','std','If Y/PY to 5.4');
+  if(d5.sq56_triggered)d5r+=row('5.6','Were all or most <strong>predictors of missingness</strong> (in exposure, confounders or the outcome) included in the analysis model?',d5.sq56_resp,d5.sq56_cmt,'Strong Yes: Yes, for sure. Weak Yes: Yes, mostly or probably.','std','If N/PN to 5.5');
+  if(d5.sq57_triggered)d5r+=row('5.7','Was the analysis based on <strong>imputing missing values</strong>?',d5.sq57_resp,d5.sq57_cmt,'','std','If N/PN to 5.4');
+  if(d5.sq58_triggered)d5r+=row('5.8','Was <strong>imputation performed appropriately</strong>?',d5.sq58_resp,d5.sq58_cmt,'Weak No: No, but not leading to substantial bias. Strong No: No, such that bias would not be substantially reduced.','std','If Y/PY to 5.7');
+  if(d5.sq59_triggered)d5r+=row('5.9','Was an <strong>appropriate alternative method</strong> used to correct for bias due to missing data?',d5.sq59_resp,d5.sq59_cmt,'Weak No: No, but not leading to substantial bias. Strong No: No, such that bias would not be substantially reduced.','std','If N/PN to 5.7');
+  if(d5.sq510_triggered)d5r+=row('5.10','Is there evidence that the result was <strong>not biased by missing data</strong>?',d5.sq510_resp,d5.sq510_cmt,'','std','If N/PN/NI to 5.1, 5.2, or 5.3');
+  d5r+=rowDir('What is the predicted <strong>direction of bias</strong> due to missing data?',d5.direction,d5.direction_cmt);
+  d5r+=rowThr('Is the risk of bias (due to missing data) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d5.threatens,d5.threatens_cmt);
+  const d5k='low';
+  bc.innerHTML+=mkBlock('blk-d5','dom','D5','Bias Due to Missing Data',d5k,'Domain 5',tbl(d5r));
+  nav('blk-d5',d5k,'D5 — Missing data');
+
+  // ── DOMAIN 6 ──
+  const d6=d.domain6||{};
+  let d6r=row('6.1','Could <strong>measurement or ascertainment of the outcome</strong> have differed between exposure groups or levels of exposure?',d6.sq61_resp,d6.sq61_cmt);
+  d6r+=row('6.2','Were <strong>outcome assessors aware</strong> of study participants\' exposure history?',d6.sq62_resp,d6.sq62_cmt);
+  if(d6.sq63_triggered)d6r+=row('6.3','Could assessment of the outcome have been <strong>influenced by knowledge of participants\' exposure history</strong>?',d6.sq63_resp,d6.sq63_cmt,'Strong Yes: Yes, to a large extent. Weak Yes: Yes, to a small extent.','std','If Y/PY/NI to 6.2');
+  d6r+=rowDir('What is the predicted <strong>direction of bias</strong> arising from measurement of outcomes?',d6.direction,d6.direction_cmt);
+  d6r+=rowThr('Is the risk of bias (arising from measurement of outcomes) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d6.threatens,d6.threatens_cmt);
+  const d6k='low';
+  bc.innerHTML+=mkBlock('blk-d6','dom','D6','Bias from Measurement of Outcomes',d6k,'Domain 6',tbl(d6r));
+  nav('blk-d6',d6k,'D6 — Outcome measurement');
+
+  // ── DOMAIN 7 ──
+  const d7=d.domain7||{};
+  let d7r=row('7.1','Was the result reported in accordance with an available, <strong>predetermined analysis plan</strong>?',d7.sq71_resp,d7.sq71_cmt);
+  if(d7.sq72_triggered)d7r+=row('7.2','Is the reported effect estimate likely to be selected, based on desirability, from <strong>multiple exposure measurements</strong> within the exposure domain?',d7.sq72_resp,d7.sq72_cmt,'','std','If N/PN/NI to 7.1');
+  d7r+=row('7.3','Is the reported effect estimate likely to be selected, based on desirability, from <strong>multiple outcome measurements</strong> within the outcome domain?',d7.sq73_resp,d7.sq73_cmt);
+  d7r+=row('7.4','Is the reported effect estimate likely to be selected, based on desirability, from <strong>multiple analyses of the exposure-outcome relationship</strong>?',d7.sq74_resp,d7.sq74_cmt);
+  d7r+=row('7.5','Is the reported effect estimate likely to be selected, based on desirability, from <strong>different subgroups</strong>?',d7.sq75_resp,d7.sq75_cmt);
+  d7r+=rowDir('What is the predicted <strong>direction of bias</strong> due to selection of the reported result?',d7.direction,d7.direction_cmt);
+  d7r+=rowThr('Is the risk of bias (due to selection of the reported result) sufficiently high, in the context of its likely direction and the magnitude of the estimated exposure effect, to <strong>threaten conclusions</strong> about whether the exposure has an important effect on the outcome?',d7.threatens,d7.threatens_cmt);
+  const d7k='low';
+  bc.innerHTML+=mkBlock('blk-d7','dom','D7','Bias in Selection of Reported Result',d7k,'Domain 7',tbl(d7r));
+  nav('blk-d7',d7k,'D7 — Reported result');
+
+  // ── OVERALL ──
+  const ov=d.overall||{};
+  const ovk=jk(ov.rob_judgement);
+  let ovBody=`<div class="verdict ${ovk}"><div class="verdict-icon">${vIco[ovk]}</div><div class="verdict-body"><div class="verdict-heading">${ov.rob_judgement||'—'}</div><div class="verdict-summary" style="margin-top:3px">${ov.overall_summary||''}</div></div></div>`;
+  let ovR=`<tr><td><div class="q-text"><span class="assessor-tag">[TO BE COMPLETED BY ASSESSOR]</span><br/>Risk of Bias Judgement</div></td><td>${pill(ov.rob_judgement)}</td><td>${cm(ov.rob_cmt)}</td></tr>`;
+  ovR+=rowDir('What is the predicted <strong>direction of bias</strong>? <span class="assessor-tag">[TO BE COMPLETED BY ASSESSOR]</span>',ov.direction,ov.direction_cmt);
+  ovBody+=tbl(ovR);
+  bc.innerHTML+=mkBlock('blk-ov','overall','Overall','Overall Risk of Bias Judgement',ovk,ab(ov.rob_judgement)||'',ovBody);
+  nav('blk-ov',ovk,'Overall RoB',{c:ovk,t:ab(ov.rob_judgement)||''});
+
+  document.getElementById('sideNav').classList.add('visible');
+  document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function tog(id){document.getElementById(id).classList.toggle('open');}
+function open_(id){document.getElementById(id).classList.add('open');}
+
+function buildTxt(){
+  if(!aData)return'';
+  const a=aData.section_a||{},b=aData.section_b||{},c=aData.section_c||{},
+        dd=aData.section_d||{},e=aData.section_e||{},ov=aData.overall||{};
+  let t=`ROBINS-E ASSESSMENT — DISTILLER FORM OUTPUT\n${'═'.repeat(60)}\n\n`;
+  t+=`SECTION A\nA1. ${a.A1||'—'}\n\n`;
+  if(b.b2_stopped){
+    t+=`SECTION B\nB1. ${b.B1_resp||'—'} | ${b.B1_cmt||'—'}\n`;
+    t+=`B2. ${b.B2_resp||'—'} | ${b.B2_cmt||'—'}\n`;
+    t+=`\n*** ASSESSMENT STOPPED AT B2 — VERY HIGH RISK OF BIAS ***\n`;
+    t+=`Reason: ${b.b2_stop_reason||'No confounding control and insufficient exclusion criteria.'}\n`;
+    t+=`Overall: Very High Risk of Bias\n`;
+    return t;
+  }
+  t+=`SECTION B\nB1. ${b.B1_resp||'—'} | ${b.B1_cmt||'—'}\n`;
+  if(b.B2_triggered)t+=`B2. ${b.B2_resp||'—'} | ${b.B2_cmt||'—'}\n`;
+  t+=`B3. ${b.B3_resp||'—'} | ${b.B3_cmt||'—'}\n`;
+  if(b.B4_triggered)t+=`B4. ${b.B4_resp||'—'} | ${b.B4_cmt||'—'}\n`;
+  t+=`\nSECTION C\nC1. ${c.C1||'—'}\nC2. ${c.C2||'—'}\nC3. ${c.C3||'—'}\nC4. ${c.C4_resp||'—'} | ${c.C4_cmt||'—'}\nC5. ${c.C5_resp||'—'} | ${c.C5_cmt||'—'}\n`;
+  if(c.C6_triggered)t+=`C6. ${c.C6_resp||'—'} | ${c.C6_cmt||'—'}\n`;
+  if(c.C7_triggered)t+=`C7. ${c.C7_resp||'—'} | ${c.C7_cmt||'—'}\n`;
+  if(c.C8_triggered)t+=`C8. ${c.C8_resp||'—'} | ${c.C8_cmt||'—'}\n`;
+  if(c.C9_triggered)t+=`C9. ${c.C9_cmt||'—'}\n`;
+  t+=`C10. ${c.C10||'—'}\n\n`;
+  t+=`SECTION D\nD1. ${dd.D1||'—'}\nD2. ${dd.D2||'—'}\nD3. ${dd.D3||'—'}\nD4. ${dd.D4||'—'}\n\n`;
+  t+=`SECTION E — CONFOUNDERS\n`;
+  t+=`PRIMARY CONFOUNDERS\n${'-'.repeat(30)}\n`;
+  (e.confounders||[]).forEach(cf=>{
+    t+=`  ${cf.name}\n`;
+    t+=`    Measured variable(s): ${cf.measured_var||'Not measured'}\n`;
+    t+=`    Controlled for in analysis: ${cf.controlled||'—'}\n`;
+    if(cf.controlled==='Yes')t+=`    Measured validly & reliably: ${cf.valid_reliable||'—'}\n`;
+    if(cf.controlled!=='Yes')t+=`    Controlling unnecessary: ${cf.if_not_controlled_unnecessary||'—'}\n`;
+    t+=`    Direction of bias if not adjusted: ${cf.direction||'—'}\n`;
+    if(cf.comments)t+=`    Comments: ${cf.comments}\n`;
+    t+=`\n`;
+  });
+  const relSec=(e.secondary_confounders||[]).filter(cf=>cf.relevant_to_study!==false);
+  if(relSec.length>0){
+    t+=`SECONDARY CONFOUNDERS (relevant to this study)\n${'-'.repeat(30)}\n`;
+    relSec.forEach(cf=>{
+      t+=`  ${cf.name}\n`;
+      t+=`    Measured variable(s): ${cf.measured_var||'Not measured'}\n`;
+      t+=`    Controlled for in analysis: ${cf.controlled||'—'}\n`;
+      if(cf.controlled==='Yes')t+=`    Measured validly & reliably: ${cf.valid_reliable||'—'}\n`;
+      if(cf.controlled!=='Yes')t+=`    Controlling unnecessary: ${cf.if_not_controlled_unnecessary||'—'}\n`;
+      t+=`    Direction of bias if not adjusted: ${cf.direction||'—'}\n`;
+      if(cf.comments)t+=`    Comments: ${cf.comments}\n`;
+      t+=`\n`;
+    });
+  }
+  const doms=[
+    {l:'DOMAIN 1',d:aData.domain1,sqs:[
+      {n:'1.1',r:'sq11_resp',c:'sq11_cmt'},
+      {n:'1.2',r:'sq12_resp',c:'sq12_cmt',t:'sq12_triggered'},
+      {n:'1.3',r:'sq13_resp',c:'sq13_cmt',t:'sq13_triggered'},
+      {n:'1.4',r:'sq14_resp',c:'sq14_cmt'},
+      {n:'1.1B',r:'sq11b_resp',c:'sq11b_cmt',t:'variantB_triggered'},
+      {n:'1.2B',r:'sq12b_resp',c:'sq12b_cmt',t:'sq12b_triggered'},
+      {n:'1.3B',r:'sq13b_resp',c:'sq13b_cmt',t:'sq13b_triggered'},
+      {n:'1.4B',r:'sq14b_resp',c:'sq14b_cmt',t:'sq14b_triggered'},
+      {n:'1.5B',r:'sq15b_resp',c:'sq15b_cmt',t:'variantB_triggered'}
+    ]},
+    {l:'DOMAIN 2',d:aData.domain2,sqs:[
+      {n:'2.1',r:'sq21_resp',c:'sq21_cmt'},
+      {n:'2.2',r:'sq22_resp',c:'sq22_cmt'},
+      {n:'2.3',r:'sq23_resp',c:'sq23_cmt',t:'sq23_triggered'},
+      {n:'2.4',r:'sq24_resp',c:'sq24_cmt',t:'sq24_triggered'},
+      {n:'2.1B',r:'sq21b_resp',c:'sq21b_cmt',t:'variantB_triggered'},
+      {n:'2.2B',r:'sq22b_resp',c:'sq22b_cmt',t:'variantB_triggered'},
+      {n:'2.3B',r:'sq23b_resp',c:'sq23b_cmt',t:'sq23b_triggered'},
+      {n:'2.4B',r:'sq24b_resp',c:'sq24b_cmt',t:'sq24b_triggered'}
+    ]},
+    {l:'DOMAIN 3',d:aData.domain3,sqs:[
+      {n:'3.1',r:'sq31_resp',c:'sq31_cmt'},
+      {n:'3.2',r:'sq32_resp',c:'sq32_cmt',t:'sq32_triggered'},
+      {n:'3.3',r:'sq33_resp',c:'sq33_cmt'},
+      {n:'3.4',r:'sq34_resp',c:'sq34_cmt',t:'sq34_triggered'},
+      {n:'3.5',r:'sq35_resp',c:'sq35_cmt',t:'sq35_triggered'},
+      {n:'3.6',r:'sq36_resp',c:'sq36_cmt',t:'sq36_triggered'}
+    ]},
+    {l:'DOMAIN 4',d:aData.domain4,sqs:[
+      {n:'4.1',r:'sq41_resp',c:'sq41_cmt'},
+      {n:'4.2',r:'sq42_resp',c:'sq42_cmt',t:'sq42_triggered'}
+    ]},
+    {l:'DOMAIN 5',d:aData.domain5,sqs:[
+      {n:'5.1',r:'sq51_resp',c:'sq51_cmt'},{n:'5.2',r:'sq52_resp',c:'sq52_cmt'},{n:'5.3',r:'sq53_resp',c:'sq53_cmt'},
+      {n:'5.4',r:'sq54_resp',c:'sq54_cmt',t:'sq54_triggered'},{n:'5.5',r:'sq55_resp',c:'sq55_cmt',t:'sq55_triggered'},
+      {n:'5.6',r:'sq56_resp',c:'sq56_cmt',t:'sq56_triggered'},{n:'5.7',r:'sq57_resp',c:'sq57_cmt',t:'sq57_triggered'},
+      {n:'5.8',r:'sq58_resp',c:'sq58_cmt',t:'sq58_triggered'},{n:'5.9',r:'sq59_resp',c:'sq59_cmt',t:'sq59_triggered'},
+      {n:'5.10',r:'sq510_resp',c:'sq510_cmt',t:'sq510_triggered'}
+    ]},
+    {l:'DOMAIN 6',d:aData.domain6,sqs:[
+      {n:'6.1',r:'sq61_resp',c:'sq61_cmt'},{n:'6.2',r:'sq62_resp',c:'sq62_cmt'},
+      {n:'6.3',r:'sq63_resp',c:'sq63_cmt',t:'sq63_triggered'}
+    ]},
+    {l:'DOMAIN 7',d:aData.domain7,sqs:[
+      {n:'7.1',r:'sq71_resp',c:'sq71_cmt'},{n:'7.2',r:'sq72_resp',c:'sq72_cmt',t:'sq72_triggered'},
+      {n:'7.3',r:'sq73_resp',c:'sq73_cmt'},{n:'7.4',r:'sq74_resp',c:'sq74_cmt'},{n:'7.5',r:'sq75_resp',c:'sq75_cmt'}
+    ]}
+  ];
+  doms.forEach(({l,d:dm,sqs})=>{
+    if(!dm)return;
+    t+=`\n${'═'.repeat(60)}\n${l}\n`;
+    sqs.forEach(sq=>{
+      if(sq.t&&!dm[sq.t])return;
+      if(dm[sq.r])t+=`  ${sq.n}. Response: ${dm[sq.r]}\n       Comment:  ${dm[sq.c]||'—'}\n`;
+    });
+    t+=`  Direction: ${dm.direction||'—'} | ${dm.direction_cmt||''}\n  Threatens: ${dm.threatens||'—'} | ${dm.threatens_cmt||''}\n`;
+  });
+  t+=`\n${'═'.repeat(60)}\nOVERALL\nJudgement: ${ov.rob_judgement||'—'}\n${ov.rob_cmt||''}\nDirection: ${ov.direction||'—'} | ${ov.direction_cmt||''}\n\n${ov.overall_summary||''}`;
+  return t;
+}
+
+function copyAll(){
+  navigator.clipboard.writeText(buildTxt()).then(()=>{
+    const b=document.querySelector('.exp-btn:not(.primary)');
+    b.textContent='✓ Copied!';setTimeout(()=>b.textContent='⎘ Copy all',2200);
+  });
+}
+function dlTxt(){
+  const blob=new Blob([buildTxt()],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='ROBINS-E_Distiller_Assessment.txt';a.click();
+}
+</script>
+</body>
+</html>

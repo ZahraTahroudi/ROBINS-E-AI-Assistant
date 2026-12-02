@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ROBINS-E AI Assistant"
+version: "47"
+date-released: 2026-12-02
+license: MIT
+repository-code: "https://github.com/ZahraTahroudi/ROBINS-E-AI-Assistant"
+abstract: >-
+  A browser-based tool that uses a large language model (Anthropic Claude)
+  to draft ROBINS-E risk-of-bias assessments from full-text PDFs, developed
+  for a systematic review of bisphenol and phthalate exposure and male
+  reproductive outcomes. Drafts are reviewed by human assessors.
+keywords:
+  - ROBINS-E
+  - risk of bias
+  - systematic review
+  - large language model
+  - phthalates
+  - bisphenols
+author:
+  - family-names: "Tahroudi"
+    given-names: "Zahra"
+    affiliation: "Minderoo Foundation"
